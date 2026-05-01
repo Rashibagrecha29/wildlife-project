@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wildlife Monitoring System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brown-dark: #3e2723;
+    --brown-mid: #5d4037;
+    --brown-light: #8d6e63;
+    --sand: #c8b89a;
+    --sand-light: #ddd0b8;
+    --bg-main: #f5efe6;
+    --bg-content: #ede4d8;
+    --text-dark: #1a1208;
+    --text-light: #faf6f0;
+    --overlay: rgba(62, 39, 35, 0.5);
+    --table-overlay: rgba(62, 39, 35, 0.45);
+    --table-border: rgba(120, 85, 60, 0.3);
+    --green-accent: #5a7a52;
+    --green-light: #7a9e70;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg-main);
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .app { display: flex; height: 100vh; width: 100vw; }
+
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: linear-gradient(160deg, #3a2a1a 60%, #2d4a30 100%);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0 24px 32px;
+    position: relative;
+    z-index: 10;
+    box-shadow: 4px 0 18px rgba(40,25,10,0.18);
+  }
+  .hamburger {
+    position: absolute; top: 20px; right: 20px;
+    display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+  }
+  .hamburger span { display: block; width: 22px; height: 2px; background: var(--text-light); border-radius: 2px; }
+
+  .nav-links { display: flex; flex-direction: column; gap: 8px; margin-top: 40px; flex: 1; }
+  .nav-item {
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1.35rem;
+    letter-spacing: 0.08em; color: var(--text-light); cursor: pointer;
+    padding: 10px 0; text-transform: uppercase; transition: color 0.2s;
+    border-bottom: 2px solid transparent;
+  }
+  .nav-item:hover { color: var(--green-light); }
+  .nav-item.active { text-decoration: underline; text-underline-offset: 4px; color: var(--green-light); }
+  .nav-item.hidden-nav { display: none; }
+
+  .user-profile { display: flex; align-items: center; gap: 12px; padding-right: 16px; }
+  .user-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--brown-mid); display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--sand);
+  }
+  .user-avatar svg { width: 26px; height: 26px; fill: var(--text-light); }
+  .user-name { font-size: 1.05rem; font-weight: 600; color: var(--text-light); letter-spacing: 0.04em; }
+  .user-role-badge {
+    display: inline-block; background: var(--green-accent); color: var(--text-light);
+    border-radius: 10px; padding: 2px 10px; font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 0.07em; text-transform: uppercase; margin-top: 2px;
+  }
+
+  .main { flex: 1; position: relative; overflow: hidden; }
+  .main::before { content: ''; position: absolute; inset: 0; background: var(--bg-main); z-index: 0; }
+  .giraffe-bg {
+    position: absolute; top: -20px; right: -30px; width: 420px; height: 110%;
+    opacity: 0.18; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse 60px 200px at 70% 20%, var(--brown-mid) 60%, transparent 100%),
+                radial-gradient(ellipse 80px 80px at 65% 12%, var(--brown-dark) 60%, transparent 100%);
+    filter: blur(2px);
+  }
+
+  .page {
+    position: absolute; inset: 0; display: none; flex-direction: column;
+    padding: 36px 40px 30px; z-index: 2; overflow-y: auto;
+  }
+  .page.active { display: flex; }
+
+  .page-title {
+    font-family: 'Rajdhani', sans-serif; font-weight: 900; font-size: 2.1rem;
+    letter-spacing: 0.1em; color: var(--brown-dark); margin-bottom: 28px; text-transform: uppercase;
+  }
+
+  .card {
+    background: rgba(74, 55, 40, 0.12); border: 1.5px solid rgba(120, 90, 55, 0.2);
+    border-radius: 12px; padding: 30px 36px; position: relative;
+    overflow: visible; display: flex; flex-direction: column; margin-bottom: 18px;
+  }
+
+  .btn {
+    background: var(--sand-light); border: none; border-radius: 30px; padding: 12px 28px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.95rem;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dark);
+    cursor: pointer; transition: background 0.2s, transform 0.1s;
+  }
+  .btn:hover { background: var(--sand); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-dark { background: linear-gradient(135deg, var(--brown-dark), var(--green-accent)); color: var(--text-light); }
+  .btn-dark:hover { background: linear-gradient(135deg, var(--brown-mid), var(--green-light)); }
+  .btn-sm { padding: 6px 16px; font-size: 0.82rem; }
+
+  .data-table {
+    width: 100%; border-collapse: collapse; position: relative; z-index: 1; table-layout: fixed;
+  }
+  .data-table th, .data-table td {
+    border: 1.5px solid var(--table-border); padding: 12px 10px; text-align: center;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.95rem;
+    letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dark);
+    word-break: break-word; vertical-align: middle;
+  }
+  .data-table th {
+    background: linear-gradient(90deg, var(--brown-dark), var(--green-accent));
+    color: var(--text-light); font-size: 1rem;
+  }
+  .data-table td { background: rgba(62, 39, 35, 0.35); }
+
+  #page-alerts .data-table th:nth-child(1), #page-alerts .data-table td:nth-child(1) { width: 9%; }
+  #page-alerts .data-table th:nth-child(2), #page-alerts .data-table td:nth-child(2) { width: 11%; }
+  #page-alerts .data-table th:nth-child(3), #page-alerts .data-table td:nth-child(3) { width: 8%; }
+  #page-alerts .data-table th:nth-child(4), #page-alerts .data-table td:nth-child(4) { width: 28%; font-size: 0.85rem; }
+  #page-alerts .data-table th:nth-child(5), #page-alerts .data-table td:nth-child(5) { width: 18%; }
+  #page-alerts .data-table th:nth-child(6), #page-alerts .data-table td:nth-child(6) { width: 9%; }
+  #page-alerts .data-table th:nth-child(7), #page-alerts .data-table td:nth-child(7) { width: 9%; }
+  #page-alerts .data-table th:nth-child(8), #page-alerts .data-table td:nth-child(8) { width: 8%; }
+
+  .table-wrap { overflow: auto; position: relative; z-index: 1; max-height: 380px; }
+  .page-footer { display: flex; justify-content: flex-end; margin-top: 22px; position: relative; z-index: 1; gap: 12px; }
+
+  .severity-pill { padding: 5px 9px; border-radius: 14px; color: #fff; font-weight: 800; display: inline-block; font-size: 0.85rem; }
+  .pill-high { background: #ff6b6b; }
+  .pill-medium { background: #ffd93d; color: #222; }
+  .pill-low { background: #90ee90; color: #222; }
+
+  .species-pill { padding: 3px 7px; border-radius: 10px; background: rgba(0,0,0,0.1); font-weight: 700; font-size: 0.8rem; }
+
+  /* LOGIN */
+  #page-login {
+    background: var(--bg-main); display: flex; flex-direction: row;
+  }
+  .login-wrap {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 60px 80px; gap: 20px;
+  }
+  .login-title-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    background: linear-gradient(90deg, #3a2a1a, #2d4a30);
+    color: var(--text-light); text-align: center; padding: 16px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1.6rem;
+    letter-spacing: 0.15em; text-transform: uppercase;
+  }
+  .login-field-row { display: flex; align-items: center; gap: 20px; margin: 8px 0; }
+  .login-label-btn {
+    background: var(--brown-dark); color: var(--text-light); border-radius: 30px;
+    padding: 12px 28px; font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    font-size: 1.1rem; letter-spacing: 0.1em; min-width: 160px; text-align: center; text-transform: uppercase;
+  }
+  .login-value-btn {
+    background: var(--sand); color: var(--text-dark); border-radius: 30px; padding: 12px 32px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 1.1rem; min-width: 200px;
+    text-align: center; border: none;
+  }
+  .login-actions { display: flex; gap: 20px; margin-top: 10px; }
+  .forgot-btn {
+    background: var(--sand-light); color: var(--text-dark); border: none; border-radius: 30px;
+    padding: 12px 24px; font-family: 'Rajdhani', sans-serif; font-weight: 600;
+    font-size: 1rem; cursor: pointer; letter-spacing: 0.05em; transition: background 0.2s;
+  }
+  .forgot-btn:hover { background: var(--sand); }
+  .login-btn-main {
+    background: linear-gradient(135deg, #3a2a1a, #2d4a30); color: var(--text-light);
+    border: none; border-radius: 30px; padding: 12px 40px; font-family: 'Rajdhani', sans-serif;
+    font-weight: 700; font-size: 1.1rem; letter-spacing: 0.1em; cursor: pointer;
+    text-transform: uppercase; transition: opacity 0.2s, transform 0.1s;
+  }
+  .login-btn-main:hover { opacity: 0.88; transform: translateY(-2px); }
+  .login-bottom-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(90deg, #2d4a30, #3a2a1a); padding: 26px 60px;
+    color: var(--text-light); font-family: 'Rajdhani', sans-serif; font-size: 1.25rem;
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+
+  /* DASHBOARD */
+  .stat-rows { display: flex; flex-direction: column; gap: 22px; position: relative; z-index: 1; align-items: center; }
+  .stat-row { display: flex; align-items: center; gap: 24px; justify-content: center; width: 100%; }
+  .stat-label {
+    background: var(--sand-light); border-radius: 30px; padding: 14px 32px; font-weight: 700;
+    font-size: 1.1rem; letter-spacing: 0.06em; color: var(--text-dark); min-width: 220px;
+    text-align: center; border: 1.5px solid rgba(120,90,55,0.2);
+  }
+  .stat-value {
+    background: linear-gradient(135deg, #3a2a1a, #2d4a30); border-radius: 30px; padding: 14px 32px;
+    font-weight: 700; font-size: 1.3rem; color: var(--text-light); min-width: 100px; text-align: center;
+  }
+  .dashboard-footer { display: flex; gap: 20px; margin-top: 28px; position: relative; z-index: 1; justify-content: center; }
+
+  /* CHART/REPORTS */
+  .chart-area { position: relative; z-index: 1; height: 280px; }
+  canvas#reportChart { width: 100% !important; height: 100% !important; }
+  .reports-footer { display: flex; justify-content: space-between; margin-top: 22px; position: relative; z-index: 1; gap: 12px; flex-wrap: wrap; }
+
+  /* SETUP */
+  .mode-on { color: #90ee90 !important; font-weight: 800 !important; }
+  .mode-off { color: #ff8a8a !important; font-weight: 800 !important; }
+  .setup-footer { display: flex; justify-content: space-between; margin-top: 22px; position: relative; z-index: 1; gap: 12px; flex-wrap: wrap; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(30,10,5,0.7); z-index: 100;
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--brown-dark); border-radius: 16px; padding: 36px 46px;
+    min-width: 340px; color: var(--text-light); font-family: 'Rajdhani', sans-serif;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 20px; }
+  .modal input, .modal select, .modal textarea {
+    width: 100%; background: var(--brown-mid); border: 1.5px solid var(--sand);
+    border-radius: 8px; padding: 10px 14px; color: var(--text-light);
+    font-family: 'Rajdhani', sans-serif; font-size: 1rem; margin-bottom: 14px;
+  }
+  .modal textarea { height: 80px; resize: vertical; }
+  .modal label { font-size: 0.88rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--sand); margin-bottom: 4px; display: block; }
+  .modal-btns { display: flex; gap: 16px; margin-top: 8px; justify-content: flex-end; }
+  .modal-cancel { background: var(--brown-light); color: var(--text-light); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 30px; right: 30px; background: var(--brown-dark);
+    color: var(--text-light); border-left: 4px solid var(--sand); border-radius: 8px;
+    padding: 14px 24px; font-family: 'Rajdhani', sans-serif; font-size: 1rem;
+    font-weight: 600; z-index: 9999; opacity: 0; transform: translateY(20px);
+    transition: all 0.3s; pointer-events: none; max-width: 380px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.toast-high { border-left-color: #ff6b6b; }
+  .toast.toast-medium { border-left-color: #ffd93d; }
+
+  /* ALERT BADGE */
+  .alert-badge {
+    position: fixed; top: 24px; right: 28px; z-index: 9998;
+    background: #ff6b6b; color: #fff; border-radius: 50%;
+    width: 36px; height: 36px; display: none; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif; font-weight: 900; font-size: 1rem;
+    cursor: pointer; box-shadow: 0 4px 16px rgba(255,107,107,0.4);
+    animation: pulse 2s infinite;
+  }
+  .alert-badge.show { display: flex; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 4px 16px rgba(255,107,107,0.4); } 50% { box-shadow: 0 4px 28px rgba(255,107,107,0.8); } }
+
+  /* POPUP NOTIFICATION */
+  .popup-notif {
+    position: fixed; top: 30px; right: 30px; z-index: 10000;
+    background: var(--brown-dark); border: 2px solid #ff6b6b; border-radius: 14px;
+    padding: 18px 24px; min-width: 300px; max-width: 380px;
+    font-family: 'Rajdhani', sans-serif; color: var(--text-light);
+    display: none; flex-direction: column; gap: 8px;
+    box-shadow: 0 8px 32px rgba(255,107,107,0.3);
+    animation: slideInRight 0.3s ease;
+  }
+  .popup-notif.show { display: flex; }
+  @keyframes slideInRight { from { opacity:0; transform:translateX(60px); } to { opacity:1; transform:translateX(0); } }
+  .popup-notif-title { font-weight: 900; font-size: 1.1rem; letter-spacing: 0.08em; text-transform: uppercase; color: #ff6b6b; }
+  .popup-notif-body { font-size: 0.95rem; font-weight: 600; color: var(--sand-light); line-height: 1.4; }
+  .popup-notif-close { align-self: flex-end; cursor: pointer; font-size: 0.8rem; color: var(--sand); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+
+  /* COMMUNITY POPUP */
+  .popup-notif.popup-community { border-color: #ffd93d; }
+  .popup-notif.popup-community .popup-notif-title { color: #ffd93d; }
+
+  /* TABS */
+  .tab-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab-btn {
+    background: rgba(62,39,35,0.25); border: 1.5px solid rgba(120,90,55,0.3);
+    border-radius: 20px; padding: 8px 20px; font-family: 'Rajdhani', sans-serif;
+    font-weight: 700; font-size: 0.9rem; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-dark); cursor: pointer; transition: all 0.2s;
+  }
+  .tab-btn.active { background: linear-gradient(135deg, var(--brown-dark), var(--green-accent)); color: var(--text-light); }
+
+  /* SENSITIVITY SLIDER */
+  .sensitivity-row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .sens-label { min-width: 60px; font-weight: 700; font-size: 0.95rem; color: var(--text-light); }
+  .sens-value { min-width: 36px; font-weight: 900; font-size: 1rem; color: var(--green-light); text-align: right; }
+  input[type=range] { flex: 1; accent-color: var(--green-accent); }
+
+  /* CALIBRATION STATUS */
+  .cal-status { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+  .cal-ok { background: rgba(90,200,90,0.18); color: #90ee90; }
+  .cal-pending { background: rgba(255,200,60,0.18); color: #ffd93d; }
+  .cal-error { background: rgba(255,107,107,0.18); color: #ff8a8a; }
+
+  /* CHIP STATS */
+  .chip-stat {
+    background: rgba(62,39,35,0.22); border: 1.5px solid rgba(120,90,55,0.25);
+    border-radius: 10px; padding: 10px 20px; text-align: center; flex: 1; min-width: 90px;
+  }
+  .chip-val { font-size: 1.5rem; font-weight: 900; }
+  .chip-lbl { font-size: 0.75rem; font-weight: 700; color: var(--sand); text-transform: uppercase; letter-spacing: 0.07em; }
+
+  /* PLAYBACK BTN */
+  .play-btn { background: var(--green-accent); color: var(--text-light); padding: 5px 12px; font-size: 0.78rem; border-radius: 8px; }
+
+  /* SEVERITY */
+  .severity-high { color: #ff6b6b !important; font-weight: 800 !important; }
+  .severity-medium { color: #ffd93d !important; font-weight: 800 !important; }
+  .severity-low { color: #90ee90 !important; font-weight: 800 !important; }
+  .row-high { background: rgba(255,107,107,0.06); }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+  .page.active > * { animation: fadeIn 0.4s ease both; }
+  .page.active > *:nth-child(2) { animation-delay: 0.08s; }
+  .page.active > *:nth-child(3) { animation-delay: 0.16s; }
+
+  /* GEOFENCE indicator */
+  .geo-zone { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 0.78rem; font-weight: 800; }
+  .geo-red { background: rgba(255,107,107,0.18); color: #ff6b6b; }
+  .geo-yellow { background: rgba(255,200,60,0.18); color: #ffd93d; }
+  .geo-green { background: rgba(90,200,90,0.18); color: #90ee90; }
+
+  /* ANALYTICS GRID */
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; position: relative; z-index:1; }
+  .analytics-item { background: rgba(62,39,35,0.22); border: 1.5px solid rgba(120,90,55,0.25); border-radius: 10px; padding: 14px 18px; }
+  .analytics-item h4 { font-size: 0.85rem; font-weight: 700; color: var(--sand); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+  .analytics-bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,0.1); margin-bottom: 6px; overflow: hidden; }
+  .analytics-bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--green-accent), var(--green-light)); }
+
+  /* REGISTER */
+  #page-register { display: none; position: fixed; inset: 0; background: var(--bg-main); z-index: 50; flex-direction: column; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="page-login" class="page active" style="position:fixed;inset:0;background:var(--bg-main);z-index:50;">
+  <div class="login-title-bar">WILDLIFE MONITORING SYSTEM — WAMS</div>
+  <div class="login-wrap">
+    <div class="login-field-row">
+      <div class="login-label-btn">USERNAME</div>
+      <input class="login-value-btn" type="text" id="loginUser" placeholder="Enter username" style="cursor:text;">
+    </div>
+    <div class="login-field-row">
+      <div class="login-label-btn">PASSWORD</div>
+      <input class="login-value-btn" type="password" id="loginPass" placeholder="Enter password" style="cursor:text;">
+    </div>
+    <div class="login-actions">
+      <button class="forgot-btn" onclick="showToast('Password reset link sent!')">Forgot Password?</button>
+      <button class="login-btn-main" onclick="doLogin()">Login</button>
+    </div>
+    <div style="margin-top:8px;font-family:'Rajdhani',sans-serif;font-size:1rem;color:var(--brown-mid);font-weight:600;">
+      Don't have an account?
+      <span onclick="showRegister()" style="color:var(--brown-dark);text-decoration:underline;cursor:pointer;font-weight:700;">Register here</span>
+    </div>
+  </div>
+  <div class="login-bottom-bar">AI-Enabled Platform For Real-Time Wildlife Tracking and Monitoring</div>
+</div>
+
+<!-- REGISTER PAGE -->
+<div id="page-register">
+  <div class="login-title-bar">WILDLIFE MONITORING SYSTEM — REGISTER</div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px 80px;">
+    <div style="font-family:'Rajdhani',sans-serif;font-weight:900;font-size:1.3rem;letter-spacing:0.12em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:4px;">Create Account</div>
+    <div class="login-field-row" style="margin:0;">
+      <div class="login-label-btn" style="padding:10px 28px;font-size:1rem;">FULL NAME</div>
+      <input class="login-value-btn" type="text" id="regName" placeholder="Your full name" style="cursor:text;padding:10px 28px;">
+    </div>
+    <div class="login-field-row" style="margin:0;">
+      <div class="login-label-btn" style="padding:10px 28px;font-size:1rem;">USERNAME</div>
+      <input class="login-value-btn" type="text" id="regUser" placeholder="Choose a username" style="cursor:text;padding:10px 28px;">
+    </div>
+    <div class="login-field-row" style="margin:0;">
+      <div class="login-label-btn" style="padding:10px 28px;font-size:1rem;">EMAIL</div>
+      <input class="login-value-btn" type="email" id="regEmail" placeholder="Your email" style="cursor:text;padding:10px 28px;">
+    </div>
+    <div class="login-field-row" style="margin:0;">
+      <div class="login-label-btn" style="padding:10px 28px;font-size:1rem;">PASSWORD</div>
+      <input class="login-value-btn" type="password" id="regPass" placeholder="Choose a password" style="cursor:text;padding:10px 28px;">
+    </div>
+    <div class="login-field-row" style="margin:0;">
+      <div class="login-label-btn" style="padding:10px 28px;font-size:1rem;">ROLE</div>
+      <select class="login-value-btn" id="regRole" style="cursor:pointer;padding:10px 28px;">
+        <option value="Wildlife Researcher">Wildlife Researcher</option>
+        <option value="Forest Authority">Forest Authority</option>
+        <option value="Conservation Officer">Conservation Officer</option>
+        <option value="Park Authority">Park Authority</option>
+        <option value="Government Agency">Government Agency</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:20px;margin-top:14px;">
+      <button class="forgot-btn" onclick="showLoginPage()">← Back to Login</button>
+      <button class="login-btn-main" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+  <div class="login-bottom-bar" style="position:relative;">AI-Enabled Platform For Real-Time Wildlife Tracking and Monitoring</div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="main-app" style="display:none;">
+  <nav class="sidebar">
+    <div class="hamburger"><span></span><span></span><span></span></div>
+    <div class="nav-links">
+      <div class="nav-item active" onclick="showPage('dashboard',this)">DASHBOARD</div>
+      <div class="nav-item" onclick="showPage('monitoring',this)">MONITORING</div>
+      <div class="nav-item" onclick="showPage('alerts',this)">ALERTS</div>
+      <div class="nav-item" id="nav-reports" onclick="showPage('reports',this)">REPORTS</div>
+      <div class="nav-item" onclick="showPage('sensors',this)">SENSORS</div>
+      <div class="nav-item" id="nav-setup" onclick="showPage('setup',this)">SETUP</div>
+      <div class="nav-item" id="nav-community" onclick="showPage('community',this)">COMMUNITY</div>
+    </div>
+    <div class="user-profile" style="position:relative;cursor:pointer;flex-direction:column;align-items:flex-start;gap:4px;" onclick="toggleLogoutMenu()">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="user-avatar">
+          <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+        </div>
+        <div>
+          <div class="user-name" id="sidebar-username">User</div>
+          <div class="user-role-badge" id="sidebar-role">Researcher</div>
+        </div>
+      </div>
+      <div id="logout-menu" style="display:none;position:absolute;bottom:64px;left:0;background:var(--brown-mid);border:1.5px solid var(--sand);border-radius:10px;min-width:200px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.4);z-index:999;">
+        <div style="padding:12px 20px;border-bottom:1px solid rgba(196,168,130,0.3);">
+          <div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:0.85rem;color:var(--sand);letter-spacing:0.08em;text-transform:uppercase;">Signed in as</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-weight:600;font-size:0.95rem;color:var(--text-light);margin-top:2px;" id="logout-username">User</div>
+        </div>
+        <div onclick="doLogout()" style="display:flex;align-items:center;gap:10px;padding:13px 20px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:0.08em;text-transform:uppercase;color:#ff8a8a;cursor:pointer;" onmouseover="this.style.background='rgba(255,100,100,0.12)'" onmouseout="this.style.background='transparent'">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="#ff8a8a"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          Logout
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="giraffe-bg"></div>
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <h1 class="page-title" id="dash-title">Dashboard</h1>
+      <div class="card" style="align-items:center;">
+        <div class="stat-rows" id="dash-stat-rows"></div>
+      </div>
+      <div class="dashboard-footer" id="dash-footer"></div>
+    </div>
+
+    <!-- MONITORING -->
+    <div class="page" id="page-monitoring">
+      <h1 class="page-title">Real Time Monitoring</h1>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>SENSOR</th><th>TIME</th><th>ACTIVITY</th><th>TYPE</th><th>SPECIES</th><th>CONFIDENCE</th><th>SEVERITY</th></tr>
+            </thead>
+            <tbody id="monitoring-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="page-footer">
+        <button class="btn btn-dark" onclick="openRecentLogs()">HISTORICAL LOGS</button>
+        <button class="btn btn-dark" onclick="openAudioPlayback()">AUDIO PLAYBACK</button>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="page" id="page-alerts">
+      <h1 class="page-title">Alerts</h1>
+      <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;position:relative;z-index:2;">
+        <select id="alert-filter-sev" onchange="renderAlerts()" style="background:var(--brown-mid);border:1.5px solid var(--sand);border-radius:8px;padding:8px 14px;color:var(--text-light);font-family:'Rajdhani',sans-serif;font-size:0.9rem;">
+          <option value="">All Severity</option>
+          <option>HIGH</option><option>MEDIUM</option><option>LOW</option>
+        </select>
+        <select id="alert-filter-threat" onchange="renderAlerts()" style="background:var(--brown-mid);border:1.5px solid var(--sand);border-radius:8px;padding:8px 14px;color:var(--text-light);font-family:'Rajdhani',sans-serif;font-size:0.9rem;">
+          <option value="">All Threats</option>
+          <option>GUNSHOT</option><option>CHAINSAW</option><option>POACHING</option><option>VEHICLE NOISE</option><option>UNAUTH. ACCESS</option>
+        </select>
+        <button class="btn btn-sm" style="background:var(--brown-light);color:var(--text-light);" onclick="clearAlertFilters()">CLEAR</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>SENSOR</th><th>DATE</th><th>TIME</th><th>LOCATION</th><th>THREAT</th><th>CONF.</th><th>SEVERITY</th><th>ACK</th></tr>
+            </thead>
+            <tbody id="alerts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="page-footer">
+        <button class="btn btn-dark" onclick="openAlertHistory()">HISTORY</button>
+        <button class="btn btn-dark" onclick="exportAlerts()">EXPORT</button>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page" id="page-reports">
+      <h1 class="page-title">Reports & Analytics</h1>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchReportTab('conservation',this)">CONSERVATION ANALYTICS</button>
+        <button class="tab-btn" onclick="switchReportTab('storage',this)">AUDIO STORAGE</button>
+        <button class="tab-btn" onclick="switchReportTab('policy',this)">POLICY REPORTS</button>
+      </div>
+      <div id="rtab-conservation">
+        <div class="card">
+          <div class="chart-area"><canvas id="reportChart"></canvas></div>
+        </div>
+        <div class="analytics-grid">
+          <div class="analytics-item"><h4>Species Detection Breakdown</h4><div id="species-breakdown"></div></div>
+          <div class="analytics-item"><h4>Threat Incident Summary</h4><div id="threat-summary"></div></div>
+          <div class="analytics-item"><h4>Sensor Activity Rate</h4><div id="sensor-activity"></div></div>
+          <div class="analytics-item"><h4>Habitat Risk Index</h4><div id="habitat-risk"></div></div>
+        </div>
+      </div>
+      <div id="rtab-storage" style="display:none;">
+        <div class="card">
+          <div style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:1rem;letter-spacing:0.1em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:14px;position:relative;z-index:1;">Audio Storage Index</div>
+          <div style="display:flex;gap:14px;margin-bottom:18px;flex-wrap:wrap;position:relative;z-index:1;" id="storage-chips"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>FILE ID</th><th>REC ID</th><th>SIZE</th><th>UPLOADED</th><th>BACKUP</th><th>ENCRYPTED</th><th>RETRIEVAL</th></tr></thead>
+              <tbody id="storage-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div id="rtab-policy" style="display:none;">
+        <div class="card">
+          <div style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:1rem;letter-spacing:0.1em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:14px;position:relative;z-index:1;">Monthly Policy Reports</div>
+          <div style="display:flex;gap:14px;margin-bottom:18px;flex-wrap:wrap;position:relative;z-index:1;" id="policy-chips"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>REPORT ID</th><th>PERIOD</th><th>TYPE</th><th>TOTAL DETECTIONS</th><th>HIGH THREATS</th><th>SPECIES LOGGED</th><th>STATUS</th><th>DOWNLOAD</th></tr></thead>
+              <tbody id="policy-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="reports-footer">
+        <button class="btn btn-dark" onclick="downloadMonthlyReport()">MONTHLY REPORT CSV</button>
+        <button class="btn btn-dark" onclick="exportLogs()">DOWNLOAD LOGS</button>
+        <button class="btn btn-dark" onclick="generatePolicyReport()">GENERATE POLICY REPORT</button>
+      </div>
+    </div>
+
+    <!-- SETUP — now with Add/Update Sensors from v1 + existing tabs -->
+    <div class="page" id="page-setup">
+      <h1 class="page-title">Sensor Setup & Configuration</h1>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchSetupTab('sensors',this)">SENSORS</button>
+        <button class="tab-btn" onclick="switchSetupTab('calibration',this)">CALIBRATION</button>
+      </div>
+
+      <!-- SENSORS TAB -->
+      <div id="stab-sensors">
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>SENSOR</th><th>LOCATION</th><th>MODE</th><th>CAL. STATUS</th><th>ACTION</th></tr></thead>
+              <tbody id="setup-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- ADD SENSORS inline form (from v1) -->
+        <div class="card" style="margin-top:0;">
+          <div style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:1rem;letter-spacing:0.1em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:16px;position:relative;z-index:1;">Add / Update Sensor</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;position:relative;z-index:1;align-items:flex-end;">
+            <div>
+              <label style="font-size:0.82rem;font-weight:700;color:var(--brown-mid);text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:4px;">Sensor ID</label>
+              <input type="text" id="inline-newId" placeholder="e.g. S-006"
+                style="background:var(--bg-content);border:1.5px solid rgba(120,90,55,0.4);border-radius:8px;padding:9px 14px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;color:var(--text-dark);width:120px;">
+            </div>
+            <div>
+              <label style="font-size:0.82rem;font-weight:700;color:var(--brown-mid);text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:4px;">Location</label>
+              <input type="text" id="inline-newLoc" placeholder="e.g. 12.97; 77.59"
+                style="background:var(--bg-content);border:1.5px solid rgba(120,90,55,0.4);border-radius:8px;padding:9px 14px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;color:var(--text-dark);width:180px;">
+            </div>
+            <div>
+              <label style="font-size:0.82rem;font-weight:700;color:var(--brown-mid);text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:4px;">Mode</label>
+              <select id="inline-newMode"
+                style="background:var(--bg-content);border:1.5px solid rgba(120,90,55,0.4);border-radius:8px;padding:9px 14px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;color:var(--text-dark);">
+                <option value="ON">ON</option>
+                <option value="OFF">OFF</option>
+              </select>
+            </div>
+            
+            <button class="btn btn-dark" style="align-self:flex-end;" onclick="addSensorInline()">ADD SENSOR</button>
+            <button class="btn btn-dark" style="align-self:flex-end;background:linear-gradient(135deg,#5d4037,#5a7a52);" onclick="saveSetupChanges()">UPDATE SENSORS</button>
+          </div>
+        </div>
+      </div>
+
+      
+
+      <!-- CALIBRATION TAB -->
+      <div id="stab-calibration" style="display:none;">
+        <div class="card">
+          <div style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:1rem;letter-spacing:0.1em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:18px;position:relative;z-index:1;">Remote Calibration</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>SENSOR</th><th>LAST CALIBRATED</th><th>STATUS</th><th>NOISE FLOOR (dB)</th><th>FREQUENCY RANGE</th><th>ACTION</th></tr></thead>
+              <tbody id="calibration-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="setup-footer">
+          <button class="btn btn-dark" onclick="calibrateAll()">CALIBRATE ALL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SENSORS (separate page for viewing/adding/deleting sensors) -->
+    <div class="page" id="page-sensors">
+      <h1 class="page-title">Sensors</h1>
+      <div class="card">
+        <div style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:1rem;letter-spacing:0.1em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:12px;position:relative;z-index:1;">Sensor Inventory</div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>SENSOR</th><th>LOCATION</th><th>STATUS</th><th>ACTION</th></tr></thead>
+            <tbody id="sensors-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:1rem;letter-spacing:0.1em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:12px;position:relative;z-index:1;">Add New Sensor</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+          <div>
+            <label style="font-size:0.82rem;font-weight:700;color:var(--brown-mid);text-transform:uppercase;display:block;margin-bottom:4px;">Sensor ID</label>
+            <input type="text" id="snew-id" placeholder="e.g. S-006" style="background:var(--bg-content);border:1.5px solid rgba(120,90,55,0.4);border-radius:8px;padding:9px 14px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;color:var(--text-dark);width:140px;">
+          </div>
+          <div>
+            <label style="font-size:0.82rem;font-weight:700;color:var(--brown-mid);text-transform:uppercase;display:block;margin-bottom:4px;">Location</label>
+            <input type="text" id="snew-loc" placeholder="lat; lon or name" style="background:var(--bg-content);border:1.5px solid rgba(120,90,55,0.4);border-radius:8px;padding:9px 14px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;color:var(--text-dark);width:240px;">
+          </div>
+          <div>
+            <label style="font-size:0.82rem;font-weight:700;color:var(--brown-mid);text-transform:uppercase;display:block;margin-bottom:4px;">Mode</label>
+            <select id="snew-mode" style="background:var(--bg-content);border:1.5px solid rgba(120,90,55,0.4);border-radius:8px;padding:9px 14px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;color:var(--text-dark);width:120px;">
+              <option value="ON">ON</option>
+              <option value="OFF">OFF</option>
+            </select>
+          </div>
+          
+          <div>
+            <button class="btn btn-dark" onclick="addSensorPage()">ADD SENSOR</button>
+          </div>
+        </div>
+      </div>
+      <div class="page-footer">
+        <button class="btn btn-dark" onclick="renderSensorsPage()">REFRESH</button>
+        <button class="btn" onclick="exportSensors()">EXPORT</button>
+      </div>
+    </div>
+
+    <!-- COMMUNITY SAFETY PAGE -->
+    <div class="page" id="page-community">
+      <h1 class="page-title">Community Safety Monitoring</h1>
+      <div class="card">
+        <div style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:1rem;letter-spacing:0.1em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:14px;position:relative;z-index:1;">Geo-Fencing Zone Status</div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>ZONE</th><th>ZONE TYPE</th><th>RADIUS (KM)</th><th>LAST EVENT</th><th>WILDLIFE DETECTED</th><th>RISK LEVEL</th><th>ALERT SENT</th></tr></thead>
+            <tbody id="community-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:1rem;letter-spacing:0.1em;color:var(--brown-dark);text-transform:uppercase;margin-bottom:14px;position:relative;z-index:1;">Movement Warnings — Human–Wildlife Conflict Log</div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>DATE</th><th>TIME</th><th>ZONE</th><th>SPECIES</th><th>DIRECTION</th><th>ALERT TYPE</th><th>STATUS</th></tr></thead>
+            <tbody id="conflict-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="page-footer">
+        <button class="btn btn-dark" onclick="openAddZone()">ADD ZONE</button>
+        <button class="btn btn-dark" onclick="broadcastCommunityAlert()">BROADCAST ALERT</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ALERT BADGE -->
+<div class="alert-badge" id="alert-badge" onclick="showPage('alerts',null)">!</div>
+
+<!-- POPUP NOTIFICATION -->
+<div class="popup-notif" id="popup-notif">
+  <div class="popup-notif-title" id="popup-title">⚠ HIGH ALERT</div>
+  <div class="popup-notif-body" id="popup-body">Gunshot detected at S-001</div>
+  <div class="popup-notif-close" onclick="closePopup()">✕ Dismiss</div>
+</div>
+
+<!-- COMMUNITY POPUP -->
+<div class="popup-notif popup-community" id="popup-community">
+  <div class="popup-notif-title" id="cpopup-title">⚠ COMMUNITY ALERT</div>
+  <div class="popup-notif-body" id="cpopup-body">Elephant movement detected near village boundary</div>
+  <div class="popup-notif-close" onclick="document.getElementById('popup-community').classList.remove('show')">✕ Dismiss</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ADD ZONE MODAL -->
+<div class="modal-overlay" id="addZoneModal">
+  <div class="modal">
+    <h3>Add Geo-Fence Zone</h3>
+    <label>Zone Name</label>
+    <input type="text" id="newZoneName" placeholder="e.g. VILLAGE BOUNDARY NORTH">
+    <label>Zone Type</label>
+    <select id="newZoneType">
+      <option>Buffer Zone</option><option>Core Zone</option><option>Village Boundary</option><option>Water Source</option>
+    </select>
+    <label>Radius (km)</label>
+    <input type="number" id="newZoneRadius" min="0.5" max="50" value="5" placeholder="5">
+    <div class="modal-btns">
+      <button class="btn modal-cancel" onclick="closeModal('addZoneModal')">Cancel</button>
+      <button class="btn btn-dark" onclick="addZone()">Add Zone</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECENT LOGS MODAL -->
+<div class="modal-overlay" id="recentLogsModal">
+  <div class="modal" style="min-width:780px;max-width:94vw;">
+    <h3>Historical Audio Access</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 10px;">
+      <input type="text" id="hl-search" placeholder="Search species or sound type..." oninput="filterHistory()"
+        style="background:var(--brown-mid);border:1.5px solid var(--sand-light);border-radius:8px;padding:8px 14px;color:var(--text-light);font-family:'Rajdhani',sans-serif;font-size:0.9rem;min-width:180px;">
+      <select id="hl-sensor" onchange="filterHistory()"
+        style="background:var(--brown-mid);border:1.5px solid var(--sand-light);border-radius:8px;padding:8px 14px;color:var(--text-light);font-family:'Rajdhani',sans-serif;font-size:0.9rem;">
+        <option value="">All Sensors</option>
+        <option>S-001</option><option>S-002</option><option>S-003</option><option>S-004</option><option>S-005</option>
+      </select>
+      <select id="hl-severity" onchange="filterHistory()"
+        style="background:var(--brown-mid);border:1.5px solid var(--sand-light);border-radius:8px;padding:8px 14px;color:var(--text-light);font-family:'Rajdhani',sans-serif;font-size:0.9rem;">
+        <option value="">All Severity</option>
+        <option>HIGH</option><option>MEDIUM</option><option>LOW</option>
+      </select>
+      <input type="date" id="hl-from" onchange="filterHistory()" style="background:var(--brown-mid);border:1.5px solid var(--sand-light);border-radius:8px;padding:8px 14px;color:var(--text-light);font-family:'Rajdhani',sans-serif;font-size:0.88rem;">
+      <input type="date" id="hl-to" onchange="filterHistory()" style="background:var(--brown-mid);border:1.5px solid var(--sand-light);border-radius:8px;padding:8px 14px;color:var(--text-light);font-family:'Rajdhani',sans-serif;font-size:0.88rem;">
+      <button class="btn btn-sm" style="background:var(--brown-light);color:var(--text-light);" onclick="clearHistoryFilters()">CLEAR</button>
+    </div>
+    <table class="data-table" style="margin-top:4px;">
+      <thead><tr><th>LOG ID</th><th>DATE</th><th>SENSOR</th><th>SPECIES</th><th>SOUND TYPE</th><th>DURATION</th><th>SEVERITY</th><th>PLAYBACK</th></tr></thead>
+      <tbody id="recentlogs-tbody"></tbody>
+    </table>
+    <div class="modal-btns" style="margin-top:16px;">
+      <button class="btn modal-cancel" onclick="closeModal('recentLogsModal')">CLOSE</button>
+      <button class="btn btn-dark" onclick="exportLogs()">EXPORT CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALERT HISTORY MODAL -->
+<div class="modal-overlay" id="alertHistoryModal">
+  <div class="modal" style="min-width:700px;max-width:92vw;">
+    <h3>Alert History</h3>
+    <table class="data-table" style="margin-top:12px;">
+      <thead><tr><th>SENSOR</th><th>DATE</th><th>TIME</th><th>LOCATION</th><th>THREAT</th><th>CONF.</th><th>SEVERITY</th></tr></thead>
+      <tbody id="alerthistory-tbody"></tbody>
+    </table>
+    <div class="modal-btns" style="margin-top:16px;">
+      <button class="btn btn-dark" onclick="closeModal('alertHistoryModal')">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUDIO PLAYBACK MODAL -->
+<div class="modal-overlay" id="audioPlaybackModal">
+  <div class="modal" style="min-width:480px;max-width:90vw;">
+    <h3>🔊 Audio Playback — Sensor Recordings</h3>
+    <p style="font-size:0.9rem;color:var(--sand);margin-bottom:16px;font-weight:500;">Simulated audio playback of recorded wildlife and threat sounds.</p>
+    <div id="audio-list" style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;"></div>
+    <div class="modal-btns" style="margin-top:16px;">
+      <button class="btn modal-cancel" onclick="closeModal('audioPlaybackModal')">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script>
+
+// ─── UTILITY: consistent 24h time string ─────────────────────────────────────
+// All times stored and displayed as HH:MM:SS (24h) — no AM/PM anywhere.
+function now24h() {
+  const d = new Date();
+  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+}
+function dateStamp() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${dd}/${mm}/${yy}`;
+}
+// Normalise any stored time (strip AM/PM) to 24h
+function normTime(t) {
+  if (!t) return '00:00:00';
+  // Already 24h (no AM/PM)
+  if (!/am|pm/i.test(t)) return t.trim();
+  // Parse 12h → 24h
+  const m = t.trim().match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (!m) return t.trim();
+  let h = parseInt(m[1], 10);
+  const min = m[2], sec = m[3] || '00', ampm = m[4].toUpperCase();
+  if (ampm === 'AM' && h === 12) h = 0;
+  if (ampm === 'PM' && h !== 12) h += 12;
+  return `${String(h).padStart(2,'0')}:${min}:${sec}`;
+}
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+// Locations updated to realistic wildlife reserve coordinates (India):
+//  S-001: Bandipur Tiger Reserve, Karnataka
+//  S-002: Jim Corbett NP, Uttarakhand
+//  S-003: Kaziranga NP, Assam
+//  S-004: Sundarbans, West Bengal
+//  S-005: Periyar WL Sanctuary, Kerala
+const WMS = {
+  sensors: [
+    { id: 'S-001', location: '11.6704; 76.6342', mode: 'ON',  sensitivity: 80, calStatus: 'Calibrated', noiseFloor: -42, freqRange: '20Hz-20kHz', lastCal: '10/02/26' },
+    { id: 'S-002', location: '29.5317; 78.9768', mode: 'OFF', sensitivity: 65, calStatus: 'Pending',    noiseFloor: -38, freqRange: '20Hz-18kHz', lastCal: '05/02/26' },
+    { id: 'S-003', location: '26.5775; 93.1710', mode: 'ON',  sensitivity: 75, calStatus: 'Calibrated', noiseFloor: -44, freqRange: '20Hz-20kHz', lastCal: '12/02/26' },
+    { id: 'S-004', location: '21.9497; 88.9468', mode: 'OFF', sensitivity: 60, calStatus: 'Error',      noiseFloor: -30, freqRange: '50Hz-16kHz', lastCal: '01/02/26' },
+    { id: 'S-005', location: '9.4611;  77.3277', mode: 'ON',  sensitivity: 90, calStatus: 'Calibrated', noiseFloor: -46, freqRange: '20Hz-20kHz', lastCal: '15/02/26' },
+  ],
+  // Times normalised to 24h
+  monitoring: [
+    { sensor: 'S-001', time: '08:52:00', activity: 'DEER CALLING',   date: '16/02/26' },
+    { sensor: 'S-002', time: '09:00:14', activity: 'POACHING',        date: '16/02/26' },
+    { sensor: 'S-003', time: '07:53:44', activity: 'HUMAN SOUNDS',    date: '16/02/26' },
+    { sensor: 'S-004', time: '18:00:05', activity: 'ELEPHANT NOISE',  date: '16/02/26' },
+    { sensor: 'S-005', time: '15:14:22', activity: 'VEHICLE NOISE',   date: '16/02/26' },
+    { sensor: 'S-001', time: '11:30:09', activity: 'TIGER ROAR',      date: '15/02/26' },
+    { sensor: 'S-003', time: '14:45:31', activity: 'CHAINSAW',        date: '15/02/26' },
+    { sensor: 'S-005', time: '17:20:57', activity: 'BIRD CHIRPING',   date: '14/02/26' },
+  ],
+  // Alerts seeded from the monitoring entries above (confidence values stable, not random)
+  alerts: [
+    { sensor: 'S-002', date: '16/02/26', time: '09:00:14', location: '29.5317; 78.9768', threat: 'POACHING',       severity: 'MEDIUM', confidence: 0.81, acked: false, fromMonitor: true },
+    { sensor: 'S-003', date: '16/02/26', time: '07:53:44', location: '26.5775; 93.1710', threat: 'HUMAN SOUNDS',   severity: 'MEDIUM', confidence: 0.76, acked: false, fromMonitor: true },
+    { sensor: 'S-005', date: '16/02/26', time: '15:14:22', location: '9.4611;  77.3277', threat: 'VEHICLE NOISE',  severity: 'MEDIUM', confidence: 0.72, acked: false, fromMonitor: true },
+    { sensor: 'S-001', date: '15/02/26', time: '11:30:09', location: '11.6704; 76.6342', threat: 'TIGER ROAR',     severity: 'MEDIUM', confidence: 0.88, acked: false, fromMonitor: true },
+    { sensor: 'S-003', date: '15/02/26', time: '14:45:31', location: '26.5775; 93.1710', threat: 'CHAINSAW',       severity: 'HIGH',   confidence: 0.93, acked: false, fromMonitor: true },
+    { sensor: 'S-003', date: '08/02/26', time: '14:45:00', location: '26.5775; 93.1710', threat: 'POACHING',       severity: 'HIGH',   confidence: 0.88, acked: false },
+    { sensor: 'S-004', date: '14/02/26', time: '18:00:05', location: '21.9497; 88.9468', threat: 'GUNSHOT',        severity: 'HIGH',   confidence: 0.97, acked: true  },
+  ],
+  alertHistory: [],
+  history: [
+    { id: 'LOG-001', date: '05/01/26', sensor: 'S-001', species: 'Elephant', type: 'Elephant Noise', duration: '18s', severity: 'LOW',    audioFreq: '14Hz' },
+    { id: 'LOG-002', date: '12/01/26', sensor: 'S-003', species: 'Unknown',  type: 'Gunshot',        duration: '3s',  severity: 'HIGH',   audioFreq: '2kHz' },
+    { id: 'LOG-003', date: '18/01/26', sensor: 'S-002', species: 'Deer',     type: 'Deer Calling',   duration: '22s', severity: 'LOW',    audioFreq: '1.2kHz' },
+    { id: 'LOG-004', date: '25/01/26', sensor: 'S-004', species: 'Tiger',    type: 'Tiger Roar',     duration: '10s', severity: 'MEDIUM', audioFreq: '400Hz' },
+    { id: 'LOG-005', date: '02/02/26', sensor: 'S-001', species: 'Unknown',  type: 'Chainsaw',       duration: '60s', severity: 'HIGH',   audioFreq: '800Hz' },
+    { id: 'LOG-006', date: '07/02/26', sensor: 'S-002', species: 'Bird',     type: 'Bird Chirping',  duration: '42s', severity: 'LOW',    audioFreq: '4kHz' },
+    { id: 'LOG-007', date: '10/02/26', sensor: 'S-003', species: 'Leopard',  type: 'Leopard Growl',  duration: '7s',  severity: 'MEDIUM', audioFreq: '300Hz' },
+    { id: 'LOG-008', date: '14/02/26', sensor: 'S-005', species: 'Unknown',  type: 'Human Voices',   duration: '15s', severity: 'MEDIUM', audioFreq: '1kHz' },
+    { id: 'LOG-009', date: '15/02/26', sensor: 'S-001', species: 'Elephant', type: 'Elephant Noise', duration: '33s', severity: 'LOW',    audioFreq: '14Hz' },
+    { id: 'LOG-010', date: '16/02/26', sensor: 'S-004', species: 'Unknown',  type: 'Gunshot',        duration: '2s',  severity: 'HIGH',   audioFreq: '3kHz' },
+  ],
+  storage: [
+    { fileId: 'FILE-001', recId: 'REC-001', size: '2.4 MB',  uploaded: '16/02/26 08:52', backup: 'Backed Up', encrypted: true,  retrieval: '< 1s' },
+    { fileId: 'FILE-002', recId: 'REC-002', size: '1.8 MB',  uploaded: '16/02/26 09:00', backup: 'Backed Up', encrypted: true,  retrieval: '< 1s' },
+    { fileId: 'FILE-003', recId: 'REC-003', size: '4.1 MB',  uploaded: '16/02/26 07:53', backup: 'Backed Up', encrypted: true,  retrieval: '< 1s' },
+    { fileId: 'FILE-004', recId: 'REC-004', size: '0.5 MB',  uploaded: '15/02/26 18:00', backup: 'Pending',   encrypted: true,  retrieval: '2s'   },
+    { fileId: 'FILE-005', recId: 'REC-005', size: '1.3 MB',  uploaded: '15/02/26 14:23', backup: 'Backed Up', encrypted: true,  retrieval: '< 1s' },
+    { fileId: 'FILE-006', recId: 'REC-006', size: '7.6 MB',  uploaded: '14/02/26 11:06', backup: 'Backed Up', encrypted: true,  retrieval: '< 1s' },
+    { fileId: 'FILE-007', recId: 'REC-007', size: '9.2 MB',  uploaded: '14/02/26 06:31', backup: 'Failed',    encrypted: false, retrieval: 'N/A'  },
+    { fileId: 'FILE-008', recId: 'REC-008', size: '1.9 MB',  uploaded: '13/02/26 16:11', backup: 'Backed Up', encrypted: true,  retrieval: '< 1s' },
+    { fileId: 'FILE-009', recId: 'REC-009', size: '5.7 MB',  uploaded: '13/02/26 05:48', backup: 'Backed Up', encrypted: true,  retrieval: '< 1s' },
+    { fileId: 'FILE-010', recId: 'REC-010', size: '12.3 MB', uploaded: '12/02/26 20:16', backup: 'Pending',   encrypted: true,  retrieval: '3s'   },
+  ],
+  chart: {
+    labels: ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'],
+    data:   [12, 18, 22, 26, 35, 37]
+  },
+  policyReports: [
+    { id: 'RPT-001', period: 'Sep 2025', type: 'Monthly', detections: 12, highThreats: 2, species: 4, status: 'Verified' },
+    { id: 'RPT-002', period: 'Oct 2025', type: 'Monthly', detections: 18, highThreats: 3, species: 5, status: 'Verified' },
+    { id: 'RPT-003', period: 'Nov 2025', type: 'Monthly', detections: 22, highThreats: 4, species: 6, status: 'Verified' },
+    { id: 'RPT-004', period: 'Dec 2025', type: 'Monthly', detections: 26, highThreats: 5, species: 5, status: 'Verified' },
+    { id: 'RPT-005', period: 'Jan 2026', type: 'Monthly', detections: 35, highThreats: 7, species: 7, status: 'Verified' },
+    { id: 'RPT-006', period: 'Feb 2026', type: 'Monthly', detections: 37, highThreats: 8, species: 8, status: 'Pending'  },
+  ],
+  geoZones: [
+    { zone: 'VILLAGE BOUNDARY N', type: 'Village Boundary', radius: 3.5, lastEvent: '16/02/26 10:22', wildlife: 'Elephant', risk: 'HIGH',   alerted: true  },
+    { zone: 'WATER SOURCE W',     type: 'Water Source',     radius: 1.2, lastEvent: '15/02/26 18:40', wildlife: 'Tiger',    risk: 'MEDIUM', alerted: true  },
+    { zone: 'CORE FOREST ZONE',   type: 'Core Zone',        radius: 8.0, lastEvent: '14/02/26 06:00', wildlife: 'Deer',     risk: 'LOW',    alerted: false },
+    { zone: 'BUFFER ZONE EAST',   type: 'Buffer Zone',      radius: 5.0, lastEvent: '12/02/26 13:15', wildlife: 'Leopard',  risk: 'MEDIUM', alerted: true  },
+  ],
+  conflictLog: [
+    { date: '16/02/26', time: '10:22:00', zone: 'VILLAGE BOUNDARY N', species: 'Elephant', direction: 'APPROACHING', alertType: 'MOVEMENT WARNING', status: 'ACTIVE' },
+    { date: '15/02/26', time: '18:40:15', zone: 'WATER SOURCE W',     species: 'Tiger',    direction: 'CROSSING',    alertType: 'PROXIMITY ALERT',  status: 'RESOLVED' },
+    { date: '14/02/26', time: '06:00:03', zone: 'CORE FOREST ZONE',   species: 'Deer',     direction: 'GRAZING',     alertType: 'INFO',             status: 'RESOLVED' },
+    { date: '12/02/26', time: '13:15:47', zone: 'BUFFER ZONE EAST',   species: 'Leopard',  direction: 'RETREATING',  alertType: 'MOVEMENT WARNING', status: 'RESOLVED' },
+  ]
+};
+
+// SPECIES DB
+const SPECIES_DB = {
+  'TIGER':    { label: 'Tiger',    endangered: true,  tag: '🐯', severity: 'MEDIUM' },
+  'ELEPHANT': { label: 'Elephant', endangered: true,  tag: '🐘', severity: 'MEDIUM' },
+  'DEER':     { label: 'Deer',     endangered: false, tag: '🦌', severity: 'LOW'    },
+  'LEOPARD':  { label: 'Leopard',  endangered: true,  tag: '🐆', severity: 'MEDIUM' },
+  'BIRD':     { label: 'Bird',     endangered: false, tag: '🐦', severity: 'LOW'    },
+};
+const THREAT_SOUNDS = ['GUNSHOT', 'CHAINSAW', 'POACHING', 'VEHICLE NOISE', 'HUMAN SOUNDS', 'HUMAN VOICES', 'UNAUTH. ACCESS'];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let chartInited = false, chartInstance = null;
+let currentUser = '', currentUserRole = '';
+let simulationTimeoutId = null;
+let simulationEventCount = 0; // count real-time events to force HIGH every 3rd
+let lastUpdateAt = null; // ms
+let lastIntervalMs = null;
+
+// ─── PERSISTENCE ──────────────────────────────────────────────────────────────
+function saveState() {
+  try {
+    localStorage.setItem('wms_v3', JSON.stringify({
+      sensors: WMS.sensors, monitoring: WMS.monitoring, alerts: WMS.alerts,
+      alertHistory: WMS.alertHistory, history: WMS.history, storage: WMS.storage,
+      policyReports: WMS.policyReports, geoZones: WMS.geoZones, conflictLog: WMS.conflictLog
+    }));
+  } catch(e) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem('wms_v3');
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    ['sensors','monitoring','alerts','alertHistory','history','storage','policyReports','geoZones','conflictLog'].forEach(k => {
+      if (p[k]) WMS[k] = p[k];
+    });
+    // Normalise any saved 12h times to 24h on load
+    WMS.monitoring.forEach(m => { m.time = normTime(m.time); });
+    WMS.alerts.forEach(a => { a.time = normTime(a.time); });
+  } catch(e) {}
+}
+loadState();
+
+// ─── INTELLIGENCE LAYER ───────────────────────────────────────────────────────
+// Confidence is seeded from a stable per-activity hash so it doesn't flicker.
+function stableConf(activity) {
+  let h = 0;
+  for (let i = 0; i < activity.length; i++) h = (h * 31 + activity.charCodeAt(i)) >>> 0;
+  return parseFloat((0.65 + (h % 100) / 290).toFixed(2));
+}
+
+function processEvent(activity) {
+  const a = (activity || '').toUpperCase();
+  const conf = stableConf(a);
+
+  if (a.includes('GUNSHOT'))   return { type: 'INTRUSION', threat: 'GUNSHOT',        species: null,      severity: 'HIGH',   confidence: conf, category: 'THREAT' };
+  if (a.includes('CHAINSAW'))  return { type: 'INTRUSION', threat: 'CHAINSAW',       species: null,      severity: 'HIGH',   confidence: conf, category: 'THREAT' };
+  if (a.includes('POACHING'))  return { type: 'INTRUSION', threat: 'POACHING',       species: null,      severity: 'MEDIUM', confidence: conf, category: 'THREAT' };
+  if (a.includes('UNAUTH'))    return { type: 'INTRUSION', threat: 'UNAUTH. ACCESS', species: null,      severity: 'LOW',    confidence: conf, category: 'THREAT' };
+  if (a.includes('VEHICLE'))   return { type: 'INTRUSION', threat: 'VEHICLE NOISE',  species: null,      severity: 'MEDIUM', confidence: conf, category: 'THREAT' };
+  if (a.includes('HUMAN'))     return { type: 'INTRUSION', threat: 'HUMAN SOUNDS',   species: null,      severity: 'MEDIUM', confidence: conf, category: 'THREAT' };
+
+  if (a.includes('TIGER'))    return { type: 'ENDANGERED', threat: null, species: 'TIGER',    severity: 'MEDIUM', confidence: conf, category: 'SPECIES', ...SPECIES_DB['TIGER'] };
+  if (a.includes('ELEPHANT')) return { type: 'ENDANGERED', threat: null, species: 'ELEPHANT', severity: 'MEDIUM', confidence: conf, category: 'SPECIES', ...SPECIES_DB['ELEPHANT'] };
+  if (a.includes('LEOPARD'))  return { type: 'ENDANGERED', threat: null, species: 'LEOPARD',  severity: 'MEDIUM', confidence: conf, category: 'SPECIES', ...SPECIES_DB['LEOPARD'] };
+  if (a.includes('DEER'))     return { type: 'WILDLIFE',   threat: null, species: 'DEER',     severity: 'LOW',    confidence: conf, category: 'SPECIES', ...SPECIES_DB['DEER'] };
+  if (a.includes('BIRD'))     return { type: 'WILDLIFE',   threat: null, species: 'BIRD',     severity: 'LOW',    confidence: conf, category: 'SPECIES', ...SPECIES_DB['BIRD'] };
+
+  return { type: 'NORMAL', threat: null, species: null, severity: 'LOW', confidence: conf, category: 'AMBIENT' };
+}
+
+function classifyMonitoringEntries() {
+  WMS.monitoring.forEach(m => {
+    if (m.classified) return;
+    const r = processEvent(m.activity);
+    m.type = r.type; m.severity = r.severity; m.confidence = r.confidence;
+    m.species = r.species || m.species || null;
+    m.threat = r.threat || m.activity;
+    m.time = normTime(m.time);  // ensure 24h
+    m.classified = true;
+  });
+}
+
+// ─── GENERATE ALERTS FROM MONITORING ─────────────────────────────────────────
+// Core function: scans monitoring entries and pushes non-LOW events as alerts.
+// Confidence value is taken directly from the monitoring classification (stable, not random).
+function generateAlertsFromMonitoring() {
+  WMS.monitoring.forEach(m => {
+    if (!m.classified) return;
+    if (!m.severity || m.severity === 'LOW') return; // only MEDIUM/HIGH become alerts
+
+    const sensorLoc = (WMS.sensors.find(s => s.id === m.sensor) || {}).location || 'UNKNOWN';
+    const alert = {
+      sensor:      m.sensor,
+      date:        m.date  || dateStamp(),
+      time:        normTime(m.time),            // always 24h
+      location:    sensorLoc,
+      threat:      m.threat || m.activity,
+      severity:    m.severity,
+      confidence:  m.confidence,               // same value as monitoring row
+      species:     m.species || null,
+      acked:       false,
+      fromMonitor: true
+    };
+
+    // Deduplicate: sensor + threat + date + time must be unique
+    const dup = WMS.alerts.some(a =>
+      a.sensor === alert.sensor &&
+      a.threat === alert.threat &&
+      a.date   === alert.date   &&
+      a.time   === alert.time
+    );
+    if (!dup) {
+      WMS.alerts.unshift(alert);
+      WMS.alertHistory.unshift(alert);
+      saveState();
+      if (alert.severity === 'HIGH') {
+        firePopup('HIGH ALERT', alert.threat + ' at ' + alert.sensor + ' — ' + alert.location, 'HIGH');
+      }
+    }
+  });
+
+  if (WMS.alerts.length > 300) WMS.alerts.length = 300;
+  if (WMS.alertHistory.length > 1000) WMS.alertHistory.length = 1000;
+  renderAlerts();
+  updateAlertBadge();
+}
+
+// ─── AUTH ──────────────────────────────────────────────────────────────────────
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if (!u || !p) { showToast('Please enter credentials'); return; }
+  currentUser = u;
+  const low = u.toLowerCase();
+  if      (low.includes('admin') || low.includes('authority') || low.includes('forest')) currentUserRole = 'Forest Authority';
+  else if (low.includes('officer') || low.includes('conservation'))                      currentUserRole = 'Conservation Officer';
+  else if (low.includes('park'))                                                          currentUserRole = 'Park Authority';
+  else if (low.includes('gov') || low.includes('agency'))                                currentUserRole = 'Government Agency';
+  else                                                                                    currentUserRole = 'Wildlife Researcher';
+
+  document.getElementById('sidebar-username').textContent = u;
+  document.getElementById('sidebar-role').textContent     = currentUserRole;
+  document.getElementById('logout-username').textContent  = u;
+
+  applyRoleBasedAccess();
+
+  document.getElementById('page-login').style.opacity    = '0';
+  document.getElementById('page-login').style.transition = 'opacity 0.5s';
+  setTimeout(() => {
+    document.getElementById('page-login').style.display = 'none';
+    document.getElementById('main-app').style.display   = 'flex';
+    classifyMonitoringEntries();
+    generateAlertsFromMonitoring();   // push monitoring → alerts on login
+    populateAll();
+    renderDashboard();
+    initChart();
+    startSimulation();
+    showToast('Welcome, ' + currentUserRole + ' ' + u + '!');
+  }, 500);
+}
+
+function applyRoleBasedAccess() {
+  const navReports   = document.getElementById('nav-reports');
+  const navSetup     = document.getElementById('nav-setup');
+  const navCommunity = document.getElementById('nav-community');
+  navReports.classList.add('hidden-nav');
+  navSetup.classList.add('hidden-nav');
+  navCommunity.classList.add('hidden-nav');
+
+  if      (currentUserRole === 'Wildlife Researcher')  { navReports.classList.remove('hidden-nav'); }
+  else if (currentUserRole === 'Forest Authority')     { navReports.classList.remove('hidden-nav'); navSetup.classList.remove('hidden-nav'); }
+  else if (currentUserRole === 'Conservation Officer') { navReports.classList.remove('hidden-nav'); navCommunity.classList.remove('hidden-nav'); }
+  else if (currentUserRole === 'Park Authority')       { navSetup.classList.remove('hidden-nav'); navCommunity.classList.remove('hidden-nav'); }
+  else if (currentUserRole === 'Government Agency')    { navReports.classList.remove('hidden-nav'); }
+  else                                                 { navReports.classList.remove('hidden-nav'); navSetup.classList.remove('hidden-nav'); navCommunity.classList.remove('hidden-nav'); }
+}
+
+function showRegister() {
+  document.getElementById('page-login').style.display = 'none';
+  const reg = document.getElementById('page-register');
+  reg.style.display = 'flex'; reg.style.opacity = '0'; reg.style.transition = 'opacity 0.4s';
+  setTimeout(() => { reg.style.opacity = '1'; }, 10);
+}
+function showLoginPage() {
+  document.getElementById('page-register').style.display = 'none';
+  const login = document.getElementById('page-login');
+  login.style.display = 'flex'; login.style.opacity = '0'; login.style.transition = 'opacity 0.4s';
+  setTimeout(() => { login.style.opacity = '1'; }, 10);
+}
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const user = document.getElementById('regUser').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value.trim();
+  if (!name || !user || !email || !pass) { showToast('Please fill all fields'); return; }
+  document.getElementById('loginUser').value = user;
+  ['regName','regUser','regEmail','regPass'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('page-register').style.opacity = '0';
+  setTimeout(() => {
+    document.getElementById('page-register').style.display = 'none';
+    const login = document.getElementById('page-login');
+    login.style.display = 'flex'; login.style.opacity = '0'; login.style.transition = 'opacity 0.4s';
+    setTimeout(() => { login.style.opacity = '1'; }, 10);
+    showToast('Account created! Please log in, ' + name + '.');
+  }, 500);
+}
+function doLogout() {
+  stopSimulation();
+  document.getElementById('main-app').style.display = 'none';
+  chartInited = false; chartInstance = null;
+  const login = document.getElementById('page-login');
+  login.style.display = 'flex'; login.style.opacity = '0'; login.style.transition = 'opacity 0.4s';
+  setTimeout(() => { login.style.opacity = '1'; }, 10);
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+function showPage(name, el) {
+  document.querySelectorAll('#main-app .page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('page-' + name);
+  if (pg) pg.classList.add('active');
+  if (el) el.classList.add('active');
+  if (name === 'reports')   { if (!chartInited) initChart(); renderStorage(); renderPolicyReports(); renderAnalytics(); }
+  if (name === 'sensors')   { renderSensorsPage(); }
+  if (name === 'setup')     { renderSetup(); renderCalibration(); }
+  if (name === 'community') { renderCommunity(); renderConflictLog(); }
+  if (name === 'dashboard') renderDashboard();
+}
+
+function toggleLogoutMenu() {
+  const menu = document.getElementById('logout-menu');
+  menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.user-profile')) {
+    const menu = document.getElementById('logout-menu');
+    if (menu) menu.style.display = 'none';
+  }
+});
+
+// ─── POPULATE ALL ─────────────────────────────────────────────────────────────
+function populateAll() {
+  renderSetup();
+  renderMonitoring();
+  renderAlerts();
+  renderStorage();
+  renderPolicyReports();
+  renderCommunity();
+  renderConflictLog();
+  renderCalibration();
+}
+
+// ─── ROLE-BASED DASHBOARD ─────────────────────────────────────────────────────
+function renderDashboard() {
+  const activeSensors = WMS.sensors.filter(s => s.mode === 'ON').length;
+  const highAlerts    = WMS.alerts.filter(a => { const s = WMS.sensors.find(x => x.id === a.sensor); return s && s.mode === 'ON' && a.severity === 'HIGH'; }).length;
+  const unacked       = WMS.alerts.filter(a => { const s = WMS.sensors.find(x => x.id === a.sensor); return s && s.mode === 'ON' && !a.acked && a.severity === 'HIGH'; }).length;
+  const speciesLogged = new Set(WMS.history.filter(h => h.species !== 'Unknown').map(h => h.species)).size;
+  let rows = [], footer = '';
+
+  if (currentUserRole === 'Wildlife Researcher') {
+    rows = [['Recorded Species', speciesLogged], ['Historical Logs', WMS.history.length], ['Active Sensors', activeSensors], ['Detections (Feb)', WMS.chart.data[5]]];
+    footer = `<button class="btn btn-dark" onclick="showPage('monitoring',null)">MONITORING</button>
+              <button class="btn btn-dark" onclick="showPage('reports',null)">ANALYTICS</button>
+              <button class="btn btn-dark" onclick="openRecentLogs()">AUDIO LOGS</button>`;
+  } else if (currentUserRole === 'Forest Authority') {
+    rows = [['High Severity Alerts', highAlerts], ['Unacknowledged', unacked], ['Active Sensors', activeSensors], ['Intrusion Events', WMS.alerts.filter(a => { const s = WMS.sensors.find(x => x.id === a.sensor); return s && s.mode==='ON' && THREAT_SOUNDS.some(t => a.threat && a.threat.includes(t.split(' ')[0])); }).length]];
+    footer = `<button class="btn btn-dark" onclick="showPage('alerts',null)">ALERTS</button>
+              <button class="btn btn-dark" onclick="showPage('setup',null)">SETUP</button>`;
+  } else if (currentUserRole === 'Conservation Officer') {
+    rows = [['Endangered Species', WMS.history.filter(h => SPECIES_DB[h.species?.toUpperCase()]?.endangered).length], ['Active Alerts', WMS.alerts.filter(a => { const s = WMS.sensors.find(x => x.id === a.sensor); return s && s.mode==='ON'; }).length], ['Active Sensors', activeSensors], ['Community Zones', WMS.geoZones.length]];
+    footer = `<button class="btn btn-dark" onclick="showPage('alerts',null)">ALERTS</button>
+              <button class="btn btn-dark" onclick="showPage('community',null)">COMMUNITY</button>`;
+  } else if (currentUserRole === 'Park Authority') {
+    rows = [['Real-Time Events', WMS.monitoring.filter(m => { const s = WMS.sensors.find(x => x.id === m.sensor); return s && s.mode === 'ON'; }).length], ['Active Sensors', activeSensors], ['Total Alerts', WMS.alerts.filter(a => { const s = WMS.sensors.find(x => x.id === a.sensor); return s && s.mode==='ON'; }).length], ['Geo-Fence Zones', WMS.geoZones.length]];
+    footer = `<button class="btn btn-dark" onclick="showPage('monitoring',null)">MONITORING</button>
+              <button class="btn btn-dark" onclick="showPage('setup',null)">SETUP</button>`;
+  } else if (currentUserRole === 'Government Agency') {
+    rows = [['Reports Available', WMS.policyReports.filter(r => r.status==='Verified').length], ['Total Detections', WMS.chart.data.reduce((a,b)=>a+b,0)], ['Species Monitored', speciesLogged], ['High Threat Events', highAlerts]];
+    footer = `<button class="btn btn-dark" onclick="showPage('reports',null)">POLICY REPORTS</button>`;
+  } else {
+    rows = [['Recent Alerts', WMS.alerts.filter(a => { const s = WMS.sensors.find(x => x.id === a.sensor); return s && s.mode==='ON'; }).length], ['Active Sensors', activeSensors], ['Reports', WMS.policyReports.length], ['History Logs', WMS.history.length]];
+    footer = `<button class="btn btn-dark" onclick="showPage('monitoring',null)">MONITORING</button>
+              <button class="btn btn-dark" onclick="showPage('alerts',null)">ALERTS</button>`;
+  }
+
+  document.getElementById('dash-stat-rows').innerHTML = rows.map(r =>
+    `<div class="stat-row">
+       <div class="stat-label">${r[0]}</div>
+       <div class="stat-value">${String(r[1]).padStart(2,'0')}</div>
+     </div>`).join('');
+  document.getElementById('dash-footer').innerHTML = footer;
+}
+
+// ─── MONITORING TABLE ─────────────────────────────────────────────────────────
+function renderMonitoring() {
+  document.getElementById('monitoring-tbody').innerHTML = WMS.monitoring
+    .filter(m => { const s = WMS.sensors.find(x => x.id === m.sensor); return s && s.mode === 'ON'; })
+    .map(m => {
+    const conf = m.confidence !== undefined ? (m.confidence * 100).toFixed(1) + '%' : 'N/A';
+    const type = m.type || 'NORMAL';
+    const species = m.species ? `<span class="species-pill">${m.species}</span>` : '—';
+    const sev = (m.severity || 'LOW').toUpperCase();
+    const pillClass = sev === 'HIGH' ? 'pill-high' : (sev === 'MEDIUM' ? 'pill-medium' : 'pill-low');
+    const rowClass  = sev === 'HIGH' ? 'row-high' : '';
+    return `<tr class="${rowClass}">
+      <td>${m.sensor}</td>
+      <td>${normTime(m.time)}</td>
+      <td>${m.activity}</td>
+      <td>${type}</td>
+      <td>${species}</td>
+      <td>${conf}</td>
+      <td><span class="severity-pill ${pillClass}">${sev}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── ALERTS TABLE ─────────────────────────────────────────────────────────────
+function renderAlerts() {
+  const sevFilter    = (document.getElementById('alert-filter-sev')    || {}).value || '';
+  const threatFilter = (document.getElementById('alert-filter-threat') || {}).value || '';
+  const filtered = WMS.alerts.filter(a => {
+    const matchSev    = !sevFilter    || a.severity === sevFilter;
+    const matchThreat = !threatFilter || (a.threat && a.threat.includes(threatFilter));
+    // Only include alerts for sensors that are currently ON
+    const s = WMS.sensors.find(x => x.id === a.sensor);
+    const sensorOk = s && s.mode === 'ON';
+    return matchSev && matchThreat && sensorOk;
+  });
+  document.getElementById('alerts-tbody').innerHTML = filtered.map(a => {
+    const conf = a.confidence ? (a.confidence * 100).toFixed(0) + '%' : 'N/A';
+    const sev  = (a.severity || 'LOW').toUpperCase();
+    const pillClass = sev === 'HIGH' ? 'pill-high' : (sev === 'MEDIUM' ? 'pill-medium' : 'pill-low');
+    const rowClass  = sev === 'HIGH' ? 'row-high' : '';
+    const ackBtn = a.acked
+      ? `<span style="color:#90ee90;font-weight:800;font-size:0.8rem;">✓ ACK</span>`
+      : `<button class="btn btn-sm play-btn" onclick="acknowledgeAlert(${WMS.alerts.indexOf(a)})">ACK</button>`;
+    const speciesBadge = a.species ? ` <span class="species-pill">${a.species}</span>` : '';
+    // Badge indicates this alert was triggered from a live monitoring event
+    const srcBadge = a.fromMonitor
+      ? `<span style="display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(90,122,82,0.2);color:#90ee90;font-size:0.7rem;font-weight:800;margin-left:4px;">LIVE</span>`
+      : '';
+    return `<tr class="${rowClass}">
+      <td>${a.sensor}</td>
+      <td>${a.date}</td>
+      <td>${normTime(a.time)}</td>
+      <td style="text-align:left;padding-left:10px;font-size:0.82rem;">${a.location}</td>
+      <td style="text-align:left;padding-left:10px;">${a.threat}${speciesBadge}${srcBadge}</td>
+      <td>${conf}</td>
+      <td><span class="severity-pill ${pillClass}">${sev}</span></td>
+      <td>${ackBtn}</td>
+    </tr>`;
+  }).join('');
+}
+
+function acknowledgeAlert(idx) {
+  if (WMS.alerts[idx]) {
+    WMS.alerts[idx].acked = true;
+    saveState(); renderAlerts(); updateAlertBadge();
+    showToast('Alert acknowledged');
+  }
+}
+function clearAlertFilters() {
+  document.getElementById('alert-filter-sev').value = '';
+  document.getElementById('alert-filter-threat').value = '';
+  renderAlerts();
+}
+function exportAlerts() {
+  const rows = [['SENSOR','DATE','TIME','LOCATION','THREAT','CONFIDENCE','SEVERITY','ACKNOWLEDGED']];
+  WMS.alerts.forEach(a => rows.push([a.sensor, a.date, normTime(a.time), a.location, a.threat, a.confidence?(a.confidence*100).toFixed(0)+'%':'N/A', a.severity, a.acked?'YES':'NO']));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const link = document.createElement('a');
+  link.href = 'data:text/csv,' + encodeURIComponent(csv);
+  link.download = 'alerts_export.csv'; link.click();
+  showToast('Alerts exported!');
+}
+
+// ─── ALERT BADGE ──────────────────────────────────────────────────────────────
+function updateAlertBadge() {
+  const unacked = WMS.alerts.filter(a => {
+    const s = WMS.sensors.find(x => x.id === a.sensor);
+    return s && s.mode === 'ON' && !a.acked && a.severity === 'HIGH';
+  }).length;
+  const badge   = document.getElementById('alert-badge');
+  if (unacked > 0) { badge.textContent = unacked; badge.classList.add('show'); }
+  else { badge.classList.remove('show'); }
+}
+
+// ─── POPUP NOTIFICATION ───────────────────────────────────────────────────────
+let popupCooldown = 0;
+function firePopup(title, body, severity) {
+  const now = Date.now();
+  if (now - popupCooldown < 8000) return;
+  popupCooldown = now;
+  const popup = document.getElementById('popup-notif');
+  document.getElementById('popup-title').textContent = severity === 'HIGH' ? '⚠ HIGH ALERT' : '⚠ ALERT';
+  document.getElementById('popup-body').textContent  = body;
+  popup.classList.add('show');
+  setTimeout(() => popup.classList.remove('show'), 7000);
+  updateAlertBadge();
+}
+function closePopup() { document.getElementById('popup-notif').classList.remove('show'); }
+
+// ─── SETUP — ADD SENSOR (inline, from v1) ─────────────────────────────────────
+function addSensorInline() {
+  const id   = document.getElementById('inline-newId').value.trim();
+  const loc  = document.getElementById('inline-newLoc').value.trim();
+  const mode = document.getElementById('inline-newMode').value;
+  if (!id || !loc) { showToast('Please fill Sensor ID and Location'); return; }
+  if (WMS.sensors.find(s => s.id === id)) { showToast('Sensor ID already exists'); return; }
+  WMS.sensors.push({ id, location: loc, mode, calStatus: 'Pending', noiseFloor: -40, freqRange: '20Hz-20kHz', lastCal: '—' });
+  saveState();
+  renderSetup(); renderCalibration(); renderDashboard();
+  document.getElementById('inline-newId').value  = '';
+  document.getElementById('inline-newLoc').value = '';
+  showToast('Sensor ' + id + ' added!');
+}
+
+function toggleSensorMode(id) {
+  const s = WMS.sensors.find(x => x.id === id);
+  if (s) { setSensorMode(id, s.mode === 'ON' ? 'OFF' : 'ON'); }
+}
+function setSensorMode(id, mode) {
+  const s = WMS.sensors.find(x => x.id === id);
+  if (!s) return;
+  s.mode = mode;
+  saveState(); renderSetup(); renderSensorsPage(); renderMonitoring(); renderAlerts(); renderDashboard();
+}
+function saveSetupChanges() { saveState(); showToast('Sensor configuration saved!'); }
+
+// ─── SETUP — SENSORS TABLE ────────────────────────────────────────────────────
+function renderSetup() {
+  document.getElementById('setup-tbody').innerHTML = WMS.sensors.map(s => {
+    const calClass = s.calStatus === 'Calibrated' ? 'cal-ok' : (s.calStatus === 'Pending' ? 'cal-pending' : 'cal-error');
+    return `<tr>
+      <td>${s.id}</td>
+      <td style="font-size:0.82rem;">${s.location}</td>
+      <td class="${s.mode === 'ON' ? 'mode-on' : 'mode-off'}">${s.mode}</td>
+      <td><span class="cal-status ${calClass}">${s.calStatus}</span></td>
+      <td>
+        <button class="btn btn-sm" style="background:${s.mode==='ON'?'#5a7a52':'#ccc'};color:#fff;" onclick="setSensorMode('${s.id}','ON')">ON</button>
+        <button class="btn btn-sm" style="margin-left:6px;background:${s.mode==='OFF'?'#ff6b6b':'#ccc'};color:#fff;" onclick="setSensorMode('${s.id}','OFF')">OFF</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// sensitivity UI removed per user request
+
+// ─── CALIBRATION ──────────────────────────────────────────────────────────────
+function renderCalibration() {
+  document.getElementById('calibration-tbody').innerHTML = WMS.sensors.map(s => {
+    const calClass = s.calStatus === 'Calibrated' ? 'cal-ok' : (s.calStatus === 'Pending' ? 'cal-pending' : 'cal-error');
+    return `<tr>
+      <td>${s.id}</td>
+      <td style="font-size:0.85rem;">${s.lastCal || '—'}</td>
+      <td><span class="cal-status ${calClass}">${s.calStatus}</span></td>
+      <td>${s.noiseFloor} dB</td>
+      <td style="font-size:0.85rem;">${s.freqRange}</td>
+      <td><button class="btn btn-sm play-btn" onclick="calibrateSensor('${s.id}')">CALIBRATE</button></td>
+    </tr>`;
+  }).join('');
+}
+function calibrateSensor(id) {
+  const s = WMS.sensors.find(x => x.id === id);
+  if (!s) return;
+  s.calStatus = 'Pending'; renderCalibration(); showToast('Calibrating ' + id + '...');
+  setTimeout(() => {
+    s.calStatus = 'Calibrated';
+    s.lastCal   = dateStamp();
+    s.noiseFloor = -(40 + Math.floor(Math.random() * 8));
+    saveState(); renderCalibration(); renderSetup();
+    showToast(id + ' calibrated!');
+  }, 2000);
+}
+// ─── SENSORS PAGE FUNCTIONS ─────────────────────────────────────────────────
+function renderSensorsPage() {
+  document.getElementById('sensors-tbody').innerHTML = WMS.sensors.map(s => {
+    const cal = s.calStatus || 'Pending';
+    const modeClass = s.mode === 'ON' ? 'mode-on' : 'mode-off';
+    return `<tr>
+      <td>${s.id}</td>
+      <td style="font-size:0.85rem;">${s.location || '—'}</td>
+      <td class="${modeClass}">${s.mode || 'OFF'}</td>
+      <td>
+        <button class="btn btn-sm" style="background:${s.mode==='ON'?'#5a7a52':'#ccc'};color:#fff;" onclick="setSensorMode('${s.id}','ON')">ON</button>
+        <button class="btn btn-sm" style="margin-left:6px;background:${s.mode==='OFF'?'#ff6b6b':'#ccc'};color:#fff;" onclick="setSensorMode('${s.id}','OFF')">OFF</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function addSensorPage() {
+  const id = (document.getElementById('snew-id').value || '').trim();
+  const loc = (document.getElementById('snew-loc').value || '').trim();
+  const mode = (document.getElementById('snew-mode').value || 'ON');
+  if (!id || !loc) { showToast('Please provide Sensor ID and Location'); return; }
+  if (WMS.sensors.find(s => s.id === id)) { showToast('Sensor ID already exists'); return; }
+  WMS.sensors.push({ id, location: loc, mode, calStatus: 'Pending', noiseFloor: -40, freqRange: '20Hz-20kHz' });
+  saveState(); renderSensorsPage(); renderSetup(); renderDashboard();
+  document.getElementById('snew-id').value = ''; document.getElementById('snew-loc').value = ''; showToast('Sensor ' + id + ' added');
+}
+
+function deleteSensorPage(id) {
+  if (!confirm('Delete sensor ' + id + '? This will remove it from inventory.')) return;
+  const idx = WMS.sensors.findIndex(s => s.id === id);
+  if (idx === -1) { showToast('Sensor not found'); return; }
+  WMS.sensors.splice(idx,1);
+  // remove monitoring entries for this sensor
+  WMS.monitoring = WMS.monitoring.filter(m => m.sensor !== id);
+  WMS.history = WMS.history.filter(h => h.sensor !== id);
+  WMS.alerts = WMS.alerts.filter(a => a.sensor !== id);
+  saveState(); renderSensorsPage(); renderSetup(); renderMonitoring(); renderAlerts(); renderDashboard();
+  showToast('Sensor ' + id + ' deleted');
+}
+
+function exportSensors() {
+  const rows = [['SENSOR','LOCATION','MODE']];
+  WMS.sensors.forEach(s => rows.push([s.id, s.location, s.mode]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const link = document.createElement('a'); link.href = 'data:text/csv,' + encodeURIComponent(csv); link.download = 'sensors.csv'; link.click();
+  showToast('Sensors exported');
+}
+function calibrateAll() {
+  WMS.sensors.forEach(s => { s.calStatus = 'Pending'; });
+  renderCalibration(); showToast('Running calibration for all sensors...');
+  setTimeout(() => {
+    WMS.sensors.forEach(s => { s.calStatus = 'Calibrated'; s.lastCal = dateStamp(); s.noiseFloor = -(40 + Math.floor(Math.random()*8)); });
+    saveState(); renderCalibration(); renderSetup();
+    showToast('All sensors calibrated!');
+  }, 3000);
+}
+
+function switchSetupTab(tab, btn) {
+  ['sensors','calibration'].forEach(t => {
+    const el = document.getElementById('stab-' + t);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('#page-setup .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+// ─── STORAGE ──────────────────────────────────────────────────────────────────
+function renderStorage() {
+  const all = WMS.storage;
+  const backed = all.filter(s => s.backup === 'Backed Up').length;
+  const pending = all.filter(s => s.backup === 'Pending').length;
+  const failed  = all.filter(s => s.backup === 'Failed').length;
+  const enc     = all.filter(s => s.encrypted).length;
+  document.getElementById('storage-chips').innerHTML = [
+    ['Total Files', all.length, 'var(--green-light)'],
+    ['Backed Up',   backed,  '#90ee90'],
+    ['Pending',     pending, '#ffd93d'],
+    ['Failed',      failed,  '#ff6b6b'],
+    ['Encrypted',   enc,     'var(--green-light)'],
+  ].map(([lbl, val, col]) =>
+    `<div class="chip-stat"><div class="chip-val" style="color:${col};">${val}</div><div class="chip-lbl">${lbl}</div></div>`
+  ).join('');
+  const backupColor = { 'Backed Up': '#90ee90', 'Pending': '#ffd93d', 'Failed': '#ff6b6b' };
+  document.getElementById('storage-tbody').innerHTML = all.map(f =>
+    `<tr>
+      <td>${f.fileId}</td><td>${f.recId}</td><td>${f.size}</td>
+      <td style="font-size:0.82rem;">${f.uploaded}</td>
+      <td style="color:${backupColor[f.backup]};font-weight:800;">${f.backup.toUpperCase()}</td>
+      <td style="color:${f.encrypted?'#90ee90':'#ff6b6b'};font-weight:800;">${f.encrypted?'YES':'NO'}</td>
+      <td>${f.retrieval}</td>
+    </tr>`
+  ).join('');
+}
+
+// ─── HISTORICAL AUDIO ─────────────────────────────────────────────────────────
+function openRecentLogs() {
+  ['hl-search','hl-sensor','hl-severity','hl-from','hl-to'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  renderHistoryTable(WMS.history);
+  openModal('recentLogsModal');
+}
+function filterHistory() {
+  const search   = document.getElementById('hl-search').value.toLowerCase();
+  const sensor   = document.getElementById('hl-sensor').value;
+  const severity = document.getElementById('hl-severity').value;
+  const from     = document.getElementById('hl-from').value;
+  const to       = document.getElementById('hl-to').value;
+  const filtered = WMS.history.filter(l => {
+    const matchS   = !search   || l.species.toLowerCase().includes(search) || l.type.toLowerCase().includes(search);
+    const matchSen = !sensor   || l.sensor === sensor;
+    const matchSev = !severity || l.severity === severity;
+    const parts    = l.date.split('/');
+    const lDate    = `20${parts[2]}-${parts[1]}-${parts[0]}`;
+    return matchS && matchSen && matchSev && (!from || lDate >= from) && (!to || lDate <= to);
+  });
+  renderHistoryTable(filtered);
+}
+function clearHistoryFilters() {
+  ['hl-search','hl-sensor','hl-severity','hl-from','hl-to'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  renderHistoryTable(WMS.history);
+}
+function renderHistoryTable(data) {
+  document.getElementById('recentlogs-tbody').innerHTML = data.length === 0
+    ? `<tr><td colspan="8" style="text-align:center;color:var(--brown-light);padding:20px;">No records found</td></tr>`
+    : data.map(l => {
+        const sev = l.severity.toUpperCase();
+        const pillClass = sev==='HIGH'?'pill-high':(sev==='MEDIUM'?'pill-medium':'pill-low');
+        const isEndangered = SPECIES_DB[l.species?.toUpperCase()]?.endangered;
+        const speciesDisplay = l.species + (isEndangered ? ' <span style="color:#ffd93d;font-size:0.75rem;">★ END.</span>' : '');
+        return `<tr>
+          <td>${l.id}</td><td>${l.date}</td><td>${l.sensor}</td>
+          <td>${speciesDisplay}</td><td>${l.type}</td><td>${l.duration}</td>
+          <td><span class="severity-pill ${pillClass}">${l.severity}</span></td>
+          <td><button class="btn btn-sm play-btn" onclick="simulatePlayback('${l.id}','${l.type}','${l.audioFreq||'~1kHz'}')">▶ PLAY</button></td>
+        </tr>`;
+      }).join('');
+}
+function exportLogs() {
+  const rows = [['LOG ID','DATE','SENSOR','SPECIES','SOUND TYPE','DURATION','SEVERITY','FREQ']];
+  WMS.history.forEach(l => rows.push([l.id, l.date, l.sensor, l.species, l.type, l.duration, l.severity, l.audioFreq||'N/A']));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a'); a.href = 'data:text/csv,' + encodeURIComponent(csv);
+  a.download = 'historical_audio_logs.csv'; a.click(); showToast('Logs exported!');
+}
+
+// ─── AUDIO PLAYBACK ───────────────────────────────────────────────────────────
+function openAudioPlayback() {
+  const list = document.getElementById('audio-list');
+  list.innerHTML = WMS.history.slice(0, 8).map(l =>
+    `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,0.06);border-radius:8px;padding:10px 14px;">
+       <div>
+         <div style="font-weight:800;font-size:0.95rem;color:var(--sand-light);">${l.type} — ${l.sensor}</div>
+         <div style="font-size:0.8rem;color:var(--sand);margin-top:2px;">${l.date} · ${l.duration} · ${l.audioFreq||'~1kHz'}</div>
+       </div>
+       <div style="display:flex;align-items:center;gap:8px;">
+         <div id="waveform-${l.id}" style="width:80px;height:22px;position:relative;overflow:hidden;"></div>
+         <button class="btn btn-sm play-btn" onclick="simulatePlayback('${l.id}','${l.type}','${l.audioFreq||'1kHz'}')">▶ PLAY</button>
+       </div>
+     </div>`
+  ).join('');
+  openModal('audioPlaybackModal');
+  WMS.history.slice(0,8).forEach(l => {
+    const c = document.getElementById('waveform-' + l.id);
+    if (!c) return;
+    c.innerHTML = Array.from({length:20}, () => {
+      const h = 4 + Math.random() * 14;
+      return `<span style="display:inline-block;width:3px;height:${h}px;background:var(--green-accent);border-radius:2px;margin-right:1px;vertical-align:middle;"></span>`;
+    }).join('');
+  });
+}
+function simulatePlayback(id, type, freq) {
+  showToast(`▶ Playing ${id}: ${type} (${freq})`);
+  const el = document.getElementById('waveform-' + id);
+  if (el) {
+    let t = 0;
+    const iv = setInterval(() => {
+      el.innerHTML = Array.from({length:20}, () => {
+        const h = 4 + Math.random() * 14;
+        return `<span style="display:inline-block;width:3px;height:${h}px;background:#90ee90;border-radius:2px;margin-right:1px;vertical-align:middle;"></span>`;
+      }).join('');
+      t++; if (t > 12) clearInterval(iv);
+    }, 150);
+  }
+}
+
+// ─── ALERT HISTORY ────────────────────────────────────────────────────────────
+function openAlertHistory() {
+  document.getElementById('alerthistory-tbody').innerHTML = WMS.alertHistory.map(a => {
+    const conf = a.confidence ? (a.confidence*100).toFixed(0)+'%' : '—';
+    const sev  = (a.severity||'LOW').toUpperCase();
+    const pillClass = sev==='HIGH'?'pill-high':(sev==='MEDIUM'?'pill-medium':'pill-low');
+    return `<tr>
+      <td>${a.sensor}</td><td>${a.date}</td><td>${normTime(a.time)}</td>
+      <td style="text-align:left;padding-left:10px;font-size:0.82rem;">${a.location}</td>
+      <td style="text-align:left;padding-left:10px;">${a.threat}${a.species?` <span class="species-pill">${a.species}</span>`:''}</td>
+      <td>${conf}</td>
+      <td><span class="severity-pill ${pillClass}">${sev}</span></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--brown-light);">No history yet</td></tr>';
+  openModal('alertHistoryModal');
+}
+
+// ─── REPORTS — CONSERVATION ANALYTICS ────────────────────────────────────────
+function switchReportTab(tab, btn) {
+  ['conservation','storage','policy'].forEach(t => {
+    document.getElementById('rtab-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('#page-reports .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (tab === 'storage')      renderStorage();
+  if (tab === 'policy')       renderPolicyReports();
+  if (tab === 'conservation') renderAnalytics();
+}
+function renderAnalytics() {
+  const specCount = {};
+  WMS.history.forEach(h => { specCount[h.species] = (specCount[h.species]||0)+1; });
+  const total = WMS.history.length || 1;
+  document.getElementById('species-breakdown').innerHTML = Object.entries(specCount).map(([sp, cnt]) => {
+    const pct = Math.round(cnt/total*100);
+    const isE = SPECIES_DB[sp?.toUpperCase()]?.endangered;
+    return `<div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:700;color:var(--text-light);margin-bottom:3px;"><span>${sp}${isE?' ★':''}</span><span>${pct}%</span></div>
+      <div class="analytics-bar"><div class="analytics-bar-fill" style="width:${pct}%;"></div></div>
+    </div>`;
+  }).join('');
+  const tCount = {};
+  WMS.alerts.forEach(a => { tCount[a.threat] = (tCount[a.threat]||0)+1; });
+  document.getElementById('threat-summary').innerHTML = Object.entries(tCount).slice(0,5).map(([th, cnt]) => {
+    const pct = Math.round(cnt/WMS.alerts.length*100);
+    return `<div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:700;color:var(--text-light);margin-bottom:3px;"><span>${th}</span><span>${cnt}</span></div>
+      <div class="analytics-bar"><div class="analytics-bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#ff6b6b,#ffb347);"></div></div>
+    </div>`;
+  }).join('');
+  const sCount = {};
+  WMS.monitoring.forEach(m => { sCount[m.sensor] = (sCount[m.sensor]||0)+1; });
+  const mTotal = WMS.monitoring.length || 1;
+  document.getElementById('sensor-activity').innerHTML = Object.entries(sCount).map(([sn, cnt]) => {
+    const pct = Math.round(cnt/mTotal*100);
+    return `<div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:700;color:var(--text-light);margin-bottom:3px;"><span>${sn}</span><span>${pct}%</span></div>
+      <div class="analytics-bar"><div class="analytics-bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#5a7a52,#90ee90);"></div></div>
+    </div>`;
+  }).join('');
+  const highCount = WMS.alerts.filter(a => a.severity==='HIGH').length;
+  const riskPct   = Math.min(100, Math.round(highCount/Math.max(1,WMS.alerts.length)*100));
+  const riskLabel = riskPct>60?'HIGH RISK':riskPct>30?'MODERATE':'LOW RISK';
+  const riskColor = riskPct>60?'#ff6b6b':riskPct>30?'#ffd93d':'#90ee90';
+  document.getElementById('habitat-risk').innerHTML = `
+    <div style="text-align:center;margin:10px 0;">
+      <div style="font-size:2rem;font-weight:900;color:${riskColor};">${riskPct}%</div>
+      <div style="font-size:0.85rem;font-weight:800;color:${riskColor};letter-spacing:0.08em;">${riskLabel}</div>
+    </div>
+    <div class="analytics-bar"><div class="analytics-bar-fill" style="width:${riskPct}%;background:${riskColor};"></div></div>
+    <div style="font-size:0.75rem;color:var(--sand);margin-top:8px;">Based on ${highCount} HIGH events out of ${WMS.alerts.length} total</div>`;
+}
+
+// ─── POLICY REPORTS ───────────────────────────────────────────────────────────
+function renderPolicyReports() {
+  const chips = [['Total', WMS.policyReports.length, 'var(--green-light)'],['Verified', WMS.policyReports.filter(r=>r.status==='Verified').length,'#90ee90'],['Pending', WMS.policyReports.filter(r=>r.status==='Pending').length,'#ffd93d']];
+  document.getElementById('policy-chips').innerHTML = chips.map(([lbl,val,col])=>`<div class="chip-stat"><div class="chip-val" style="color:${col};">${val}</div><div class="chip-lbl">${lbl}</div></div>`).join('');
+  document.getElementById('policy-tbody').innerHTML = WMS.policyReports.map(r =>
+    `<tr><td>${r.id}</td><td>${r.period}</td><td>${r.type}</td><td>${r.detections}</td>
+      <td style="color:#ff6b6b;font-weight:800;">${r.highThreats}</td><td>${r.species}</td>
+      <td style="color:${r.status==='Verified'?'#90ee90':'#ffd93d'};font-weight:800;">${r.status.toUpperCase()}</td>
+      <td><button class="btn btn-sm play-btn" onclick="downloadPolicyReport('${r.id}','${r.period}')">⬇ CSV</button></td>
+    </tr>`
+  ).join('');
+}
+function downloadPolicyReport(id) {
+  const r = WMS.policyReports.find(x => x.id === id);
+  if (!r) return;
+  const csv = `Report ID,${r.id}\nPeriod,${r.period}\nTotal Detections,${r.detections}\nHigh Threats,${r.highThreats}\nSpecies Logged,${r.species}\nStatus,${r.status}`;
+  const a = document.createElement('a'); a.href = 'data:text/csv,' + encodeURIComponent(csv);
+  a.download = `policy_report_${id}.csv`; a.click(); showToast('Report ' + id + ' downloaded!');
+}
+function generatePolicyReport() {
+  const now = new Date();
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const period = months[now.getMonth()] + ' ' + now.getFullYear();
+  const newId  = 'RPT-' + String(WMS.policyReports.length+1).padStart(3,'0');
+  WMS.policyReports.push({ id: newId, period, type: 'Monthly', detections: WMS.monitoring.length, highThreats: WMS.alerts.filter(a=>a.severity==='HIGH').length, species: new Set(WMS.history.map(h=>h.species)).size, status: 'Pending' });
+  saveState(); renderPolicyReports(); showToast('Policy report ' + newId + ' generated!');
+}
+function downloadMonthlyReport() {
+  const labels = WMS.chart.labels, data = WMS.chart.data;
+  const rows = [['Month','Detection Events']];
+  for (let i = 0; i < labels.length; i++) rows.push([labels[i], data[i]]);
+  rows.push([],['Total',data.reduce((a,b)=>a+b,0)],['Average',(data.reduce((a,b)=>a+b,0)/data.length).toFixed(2)]);
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='monthly_report.csv'; a.click(); showToast('Monthly report downloaded!');
+}
+
+// ─── COMMUNITY SAFETY ─────────────────────────────────────────────────────────
+function renderCommunity() {
+  document.getElementById('community-tbody').innerHTML = WMS.geoZones.map(z => {
+    const riskClass = z.risk==='HIGH'?'geo-red':(z.risk==='MEDIUM'?'geo-yellow':'geo-green');
+    const alertedBadge = z.alerted ? '<span style="color:#90ee90;font-weight:800;">✓ SENT</span>' : '<span style="color:#ff8a8a;font-weight:800;">—</span>';
+    return `<tr class="${z.risk==='HIGH'?'row-high':''}">
+      <td>${z.zone}</td><td>${z.type}</td><td>${z.radius}</td>
+      <td style="font-size:0.82rem;">${z.lastEvent}</td><td>${z.wildlife}</td>
+      <td><span class="geo-zone ${riskClass}">${z.risk}</span></td>
+      <td>${alertedBadge}</td>
+    </tr>`;
+  }).join('');
+}
+function renderConflictLog() {
+  document.getElementById('conflict-tbody').innerHTML = WMS.conflictLog.map(c =>
+    `<tr class="${c.status==='ACTIVE'?'row-high':''}">
+      <td>${c.date}</td><td>${normTime(c.time)}</td><td>${c.zone}</td>
+      <td><span class="species-pill">${c.species}</span></td>
+      <td>${c.direction}</td>
+      <td style="font-weight:800;color:${c.alertType.includes('MOVEMENT')?'#ffd93d':'#c8b89a'}">${c.alertType}</td>
+      <td style="color:${c.status==='ACTIVE'?'#ff6b6b':'#90ee90'};font-weight:800;">${c.status}</td>
+    </tr>`
+  ).join('');
+}
+function openAddZone() { openModal('addZoneModal'); }
+function addZone() {
+  const name   = document.getElementById('newZoneName').value.trim();
+  const type   = document.getElementById('newZoneType').value;
+  const radius = parseFloat(document.getElementById('newZoneRadius').value) || 5;
+  if (!name) { showToast('Please enter zone name'); return; }
+  WMS.geoZones.push({ zone: name, type, radius, lastEvent: '—', wildlife: '—', risk: 'LOW', alerted: false });
+  saveState(); renderCommunity(); closeModal('addZoneModal');
+  document.getElementById('newZoneName').value = '';
+  showToast('Zone ' + name + ' added!');
+}
+function broadcastCommunityAlert() {
+  const popup = document.getElementById('popup-community');
+  const high  = WMS.geoZones.filter(z => z.risk === 'HIGH');
+  const msg   = high.length > 0
+    ? high[0].wildlife + ' movement detected near ' + high[0].zone + '. Community advisory issued.'
+    : 'Community safety broadcast sent to all monitored zones.';
+  document.getElementById('cpopup-body').textContent = msg;
+  popup.classList.add('show');
+  setTimeout(() => popup.classList.remove('show'), 8000);
+  WMS.geoZones.forEach(z => { z.alerted = true; });
+  saveState(); renderCommunity();
+  showToast('Community alert broadcast sent!');
+}
+
+// ─── CHART ────────────────────────────────────────────────────────────────────
+function initChart() {
+  const ctx = document.getElementById('reportChart');
+  if (!ctx || chartInited) return;
+  chartInited = true;
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: WMS.chart.labels,
+      datasets: [{ label: 'Detection Events', data: WMS.chart.data, borderColor: '#8faf78', backgroundColor: 'rgba(143,175,120,0.18)', borderWidth: 3, pointBackgroundColor: '#b5cc9e', pointRadius: 6, tension: 0.3, fill: true }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#f0f4ec', font: { family: 'Rajdhani', size: 14, weight: '600' } } } },
+      scales: {
+        x: { ticks: { color: '#f0f4ec', font: { family: 'Rajdhani', size: 13 } }, grid: { color: 'rgba(255,255,255,0.08)' } },
+        y: { ticks: { color: '#f0f4ec', font: { family: 'Rajdhani', size: 13 } }, grid: { color: 'rgba(255,255,255,0.08)' }, min: 0, max: 45 }
+      }
+    }
+  });
+  renderAnalytics();
+}
+
+// ─── REAL-TIME SIMULATION ─────────────────────────────────────────────────────
+const SIM_ACTIVITIES = ['GUNSHOT','CHAINSAW','TIGER ROAR','DEER CALLING','HUMAN SOUNDS','BIRD CHIRPING','ELEPHANT NOISE','LEOPARD GROWL','VEHICLE NOISE','POACHING'];
+
+function startSimulation() {
+  if (simulationTimeoutId) return;
+  const scheduleNext = () => {
+    simulationTimeoutId = setTimeout(() => {
+      const activity = SIM_ACTIVITIES[Math.floor(Math.random() * SIM_ACTIVITIES.length)];
+      const onSensors = WMS.sensors.filter(s => s.mode === 'ON');
+      if (!onSensors || onSensors.length === 0) { scheduleNext(); return; }
+      const sensor = onSensors[Math.floor(Math.random() * onSensors.length)];
+      const sensorId = sensor.id;
+      const r        = processEvent(activity);
+      // increment event counter and force HIGH severity on every 3rd real-time event
+      simulationEventCount = (simulationEventCount || 0) + 1;
+      if (simulationEventCount % 3 === 0) {
+        r.severity = 'HIGH';
+      }
+      const newEvent = {
+        sensor:     sensorId,
+        time:       now24h(),
+        date:       dateStamp(),
+        activity,
+        location:   sensor ? sensor.location : 'UNKNOWN',
+        type:       r.type,
+        severity:   r.severity,
+        confidence: r.confidence || (r.severity === 'HIGH' ? 0.95 : 0.75),
+        species:    r.species || null,
+        classified: true
+      };
+      WMS.monitoring.unshift(newEvent);
+      if (WMS.monitoring.length > 100) WMS.monitoring.pop();
+
+      // Auto-log to history
+      if (r.type !== 'NORMAL') {
+        WMS.history.unshift({
+          id:        'LOG-' + String(Date.now()).slice(-5),
+          date:      newEvent.date,
+          sensor:    sensorId,
+          species:   r.species || 'Unknown',
+          type:      activity,
+          duration:  (2 + Math.floor(Math.random() * 58)) + 's',
+          severity:  r.severity,
+          audioFreq: ['200Hz','400Hz','1kHz','2kHz','4kHz','8kHz'][Math.floor(Math.random()*6)]
+        });
+        if (WMS.history.length > 200) WMS.history.length = 200;
+      }
+
+      // Push new monitoring event → alerts if MEDIUM/HIGH
+      generateAlertsFromMonitoring();
+      saveState();
+      renderMonitoring();
+      renderDashboard();
+
+      // Update chart trend
+      if (WMS.chart.data.length > 0) {
+        WMS.chart.data[WMS.chart.data.length-1]++;
+        if (chartInstance) chartInstance.update();
+      }
+
+      // Community geo-fence check
+      if (r.species && ['ELEPHANT','TIGER','LEOPARD'].includes(r.species)) {
+        const riskyZone = WMS.geoZones.find(z => z.risk==='HIGH' || z.type==='Village Boundary');
+        if (riskyZone && Math.random() < 0.3) {
+          const cpopup = document.getElementById('popup-community');
+          document.getElementById('cpopup-body').textContent = r.species + ' detected near ' + riskyZone.zone + '. Community alert triggered.';
+          cpopup.classList.add('show');
+          setTimeout(() => cpopup.classList.remove('show'), 7000);
+        }
+      }
+
+      scheduleNext();
+    }, 3 * 60 * 1000);
+  };
+  scheduleNext();
+}
+function stopSimulation() {
+  if (simulationTimeoutId) { clearTimeout(simulationTimeoutId); simulationTimeoutId = null; }
+}
+
+// ─── MODALS ───────────────────────────────────────────────────────────────────
+function openModal(id) { const el = document.getElementById(id); if(el) el.classList.add('open'); }
+function closeModal(id) { const el = document.getElementById(id); if(el) el.classList.remove('open'); }
+document.addEventListener('click', e => { if(e.target.classList.contains('modal-overlay')) closeModal(e.target.id); });
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' toast-' + type : '');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── KEYBOARD ────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('page-login').style.display !== 'none') doLogin();
+});
+
+</script>
+</body>
+</html>
